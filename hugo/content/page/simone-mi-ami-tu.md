@@ -10,6 +10,7 @@ abstract = '''Da *Generare tracce nella storia del mondo*, pp. 82–91.
   style = 'latex'
 +++
 
+<!--more-->
 Il [capitolo ventunesimo del Vangelo di Giovanni](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-21) è la documentazione affascinante del sorgere storico dell’etica nuova. La storia particolare che vi si documenta è la chiave di volta della concezione cristiana dell’uomo, della sua moralità, nel suo rapporto con Dio, con la vita, con il mondo.
 
 I discepoli erano di ritorno, all’alba, da una brutta nottata sul lago, in cui non avevano pescato nulla. Vicino alla riva, vedono sulla spiaggia una figura che s’adoperava per accendere il fuoco. Avrebbero visto dopo che sul fuoco c’erano pesci raccolti per loro, per la fame di quel primo mattino. Ad un certo punto Giovanni dice a Pietro: «*Ma quello è il Signore!*». Allora si aprono gli occhi di tutti e Pietro si butta in acqua, così com’è, e giunge per primo a riva. Seguono gli altri. Si dispongono in cerchio, in silenzio: nessuno parla, perché tutti sanno che è il Signore. Sdraiati per mangiare, dicono tra loro qualche parola, ma sono tutti intimiditi dall’eccezionale presenza di Gesù, Gesù risorto, che era già apparso loro in più circostanze.

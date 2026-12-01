@@ -20,6 +20,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Nove brevi conversazioni registrate fra il 2017 e il 2020 per la serie *Tessere* del Centro Aletti: Michelina Tenace, teologa della Pontificia Università Gregoriana, rilegge gli otto vizi capitali della tradizione dell’Oriente cristiano, seguendo Evagrio Pontico e Giovanni Cassiano. Il vizio è un virus: rovina qualcosa di bello, l’essere umano creato da Dio libero e ricco di doni, e si comunica a chi gli sta accanto; chi conosce meglio l’antivirus è chi ha creato il sistema, e per questo sono i santi a insegnare come vivere da salvati. Tre vizi colpiscono la fonte della vita: la gola, la lussuria, l’avarizia; tre il senso della vita, con una relazione di morte con se stessi, con gli altri e con tutto: la tristezza, l’ira, l’accidia; due insidiano i più bravi, pervertendo il giudizio su di sé e i doni di Dio: la vanagloria e la superbia. Per ciascuno si descrivono il bene che rovina, le sue manifestazioni e gli antivirus dei Padri, fino all’umiltà, rimedio di tutti: il cristiano non vuole riconquistare il paradiso perduto, ma custodire quello che con Cristo gli è stato ridonato. Ogni capitolo rimanda in margine al video della sua tessera.
 {{< /abstract >}}
