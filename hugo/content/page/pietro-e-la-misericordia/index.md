@@ -149,7 +149,7 @@ Mentre loro due discutevano, ho capito che sarei stato interrogato e ho detto: �
 
 Prima domanda:
 
-> {{< marginnote >}}Dante, *Paradiso* XXIV, 52–57{{< /marginnote >}}*«Dì, buon Cristiano, fatti manifesto:*\
+> {{< marginnote >}}Dante, *Paradiso* XXIV, 52–57{{< /marginnote >}}{{< eh-em >}}«Dì, buon Cristiano, fatti manifesto:{{< /eh-em >}}\
 > *fede che è?». Ond’io levai la fronte*\
 > *in quella luce onde spirava questo;*\
 > *poi mi volsi a Beatrice, ed essa pronte*\
@@ -257,7 +257,7 @@ San Pietro gli fa notare che è andato in cortocircuito. Gli dice: no, scusa, Da
 
 C’è un’altra cosa da guardare, non solo la Parola. Non solo la Parola, che è la grande tradizione per certi versi, ma anche il grande tradimento della Riforma Protestante: la riduzione del cristianesimo a parola, a parola. Allora, di fronte a questa ultima, definitiva obiezione — dammi una prova vera dell’esistenza di Dio, della bontà della tua fede e del fatto che tu ci partecipi, dimmi — Dante dà la risposta più pazzesca che si possa dare:
 
-> {{< marginnote >}}Dante, *Paradiso* XXIV, 106–111{{< /marginnote >}}*«Se ’l mondo si rivolse al cristianesmo»,*\
+> {{< marginnote >}}Dante, *Paradiso* XXIV, 106–111{{< /marginnote >}}{{< eh-em >}}«Se ’l mondo si rivolse al cristianesmo»,{{< /eh-em >}}\
 > *diss’io, «sanza miracoli, quest’uno*\
 > *è tal, che li altri non sono il centesmo:*\
 > *ché tu intrasti povero e digiuno*\

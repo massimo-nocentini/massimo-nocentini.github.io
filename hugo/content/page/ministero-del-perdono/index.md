@@ -89,7 +89,7 @@ Come si può fare, allora? Qui noi siamo di fronte a qualcosa che è l’annunci
 
 Questa pace scende; la gloria di Dio corrisponde a questa pace, come cantano gli angeli alla nascita del Salvatore. Allora questo potere è sceso sulla terra. Allora:
 
-> {{< marginnote >}}[Mc 2,11-12](/book/bibbia-di-gerusalemme/nuovo-testamento/marco-2#mark-2-11){{< /marginnote >}}*«Dico a te — disse al paralitico —: àlzati, prendi la tua barella e va’ a casa tua». Quello si alzò e subito presa la sua barella, sotto gli occhi di tutti se ne andò, e tutti si meravigliavano e lodavano Dio, dicendo: «Non abbiamo mai visto nulla di simile!».*
+> {{< marginnote >}}[Mc 2,11-12](/book/bibbia-di-gerusalemme/nuovo-testamento/marco-2#mark-2-11){{< /marginnote >}}{{< eh-em >}}«Dico a te — disse al paralitico —: àlzati, prendi la tua barella e va’ a casa tua». Quello si alzò e subito presa la sua barella, sotto gli occhi di tutti se ne andò, e tutti si meravigliavano e lodavano Dio, dicendo: «Non abbiamo mai visto nulla di simile!».{{< /eh-em >}}
 
 Ecco, c’è qualcosa di inaudito: questo potere è sceso sulla terra. E la cosa importante è che questo potere non è chiuso nel tempo in cui Gesù stava sulla terra, perché il corpo mistico di Cristo, che è la Chiesa — tutti noi, che per l’Eucarestia siamo il corpo stesso di Cristo, che con il battesimo siamo immersi nel Padre, nel Figlio e nello Spirito Santo — riceviamo questo potere. Questo è grandioso.
 
