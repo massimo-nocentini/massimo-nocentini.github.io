@@ -10,7 +10,9 @@
 // expression (comment lines starting with // are allowed); the TeX of that result must appear,
 // verbatim up to white space, in the $$ display right after the block. A long result may be broken
 // over lines inside an aligned environment with the marker `\\ &\qquad`, which is removed (with
-// \begin{aligned} and \end{aligned}) before the comparison.
+// \begin{aligned} and \end{aligned}) before the comparison; a break inside \left...\right
+// delimiters closes them with `\right.` before the marker and reopens them with `\left.` after it,
+// and these are removed too.
 // With --fill a block that has no display after it gets one with the kernel's TeX, and a display
 // that no longer contains it is reported (never rewritten). A reply with messages, or a failure,
 // is an error. Exit status 1 when anything failed.
@@ -34,7 +36,7 @@ const url = process.env.WSBRIDGE_URL || `ws://127.0.0.1:18200/ws?token=${process
 const wxf = await WXF.load(await readFile(path.join(bridgeDir, 'web', 'wxf.wasm')))
 const socket = await WolframSocket.open(url, wxf)
 const norm = s => s.replace(/\s+/g, '')
-const layout = s => norm(s).replaceAll('\\\\&\\qquad', '').replaceAll('\\begin{aligned}', '').replaceAll('\\end{aligned}', '')
+const layout = s => norm(s).replace(/(\\right\.)*\\\\&\\qquad(\\left\.)*/g, '').replaceAll('\\begin{aligned}', '').replaceAll('\\end{aligned}', '')
 const oneStatement = /^(const [A-Za-z_$][\w$]* = )?await show`[^`\n]*`;?$/
 
 // Blocks of a chapter: { start, end } line ranges of ```js fences, and the display after each
