@@ -11,6 +11,10 @@ cascade:
 bibliography: "refs.bib"
 outputs: ["html", "rss", "print"]
 halftitle: true
+frontispiece:
+  src: "images/rl-foundations/frontispiece.svg"
+  alt: "A plane of value functions. Forty-nine gray dots on a square grid, each the start of a thin gray polyline; all the polylines bend toward a single red point near the center-left, from above along the edges of a light blue wedge and from below in a fan. A short thick black segment ends at the red point."
+  caption: "*Frontispiece.* Value iteration on the two-state MDP of Mannor, Mansour and Tamar's Example 6.1 with $\\gamma = \\tfrac12$, started from a grid of forty-nine value functions in the plane $(V(s_1), V(s_2))$. Every trajectory contracts to the same point, the optimal value $V^* = (20/21, 40/21)$ (red), which is also the lowest corner of the feasible region $V \\ge T^*V$ of the value linear program (blue) and the end of the segment of the values of all stationary policies (black). Computed and drawn by the Wolfram kernel."
 epigraphs:
   - quote: "An optimal policy has the property that whatever the initial state and initial decision are, the remaining decisions must constitute an optimal policy with regard to the state resulting from the first decision."
     author: "Richard Bellman"

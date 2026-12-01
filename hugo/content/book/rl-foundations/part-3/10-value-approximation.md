@@ -5,7 +5,7 @@ weight: 100
 label: "ch:vfa"
 ---
 
-{{< newthought "Backgammon has about $10^{20}$ states and Go about $10^{170}$:" />}} no table can hold their values, and no agent visits more than a vanishing fraction of them. The way out is to **generalize** — to represent the value function by a parameterized family $\hat V(s; w)$ with far fewer parameters than states, so that what is learned at the visited states transfers to the others.{{< cite "mannor2025,bertsekas1996" >}} This chapter asks what the tabular algorithms of the previous chapters become under approximation. The central object is the **projected Bellman equation**, whose solution temporal-difference methods compute: it exists and is close to the best approximation when the data come from the policy being evaluated, and it can fail to exist, sending TD to infinity, when they do not. On top of evaluation, we build approximate policy iteration, whose errors stay bounded, and approximate value iteration — fitted Q-iteration and the deep Q-network — which works remarkably well in practice with far weaker guarantees.
+{{< newthought "Backgammon has about $10^{20}$ states and Go about $10^{170}$:" />}} no table can hold their values, and no agent visits more than a vanishing fraction of them. The way out is to **generalize** — to represent the value function by a parameterized family $\hat V(s; w)$ with far fewer parameters than states, so that what is learned at the visited states transfers to the others.{{< cite "mannor2025,bertsekas1996" >}} This chapter asks what the tabular algorithms of the previous chapters become under approximation. The central object is the **projected Bellman equation**, whose solution temporal-difference methods compute: it exists and is close to the best approximation when the data come from the policy being evaluated; when they do not, the operator need not contract, and the solution can fail to exist or be an unstable fixed point that sends TD to infinity. On top of evaluation, we build approximate policy iteration, whose errors stay bounded, and approximate value iteration — fitted Q-iteration and the deep Q-network — which works remarkably well in practice with far weaker guarantees.
 
 ## Approximation Architectures {#sec:vfa-architectures}
 
@@ -19,7 +19,7 @@ $$
 
 with feature vectors $\phi(s) \in \mathbb{R}^d$ such as radial basis functions or indicators of regions (tile coding); for finitely many actions, $\phi(s, a)$ can copy $\phi(s)$ into the block of action $a$. Writing $\boldsymbol{\Phi}$ for the $\lvert\mathcal{S}\rvert \times d$ matrix with rows $\phi(s)^\top$, the representable value functions form the subspace $\{\boldsymbol{\Phi}w\}$. Indicator features of single states give $\boldsymbol{\Phi} = \mathbf{I}$, the **tabular** case: every result of this chapter must reduce to the tabular one there, a useful sanity check. Neural networks, decision trees and nearest neighbors are other architectures; the algorithms extend to them, the guarantees mostly do not.
 
-How good must an approximate value be? If $\lVert\hat V - V^*\rVert_\infty \le \varepsilon$, the greedy policy $\hat\pi$ with respect to $\hat V$ satisfies $\lVert V^{\hat\pi} - V^*\rVert_\infty \le 2\gamma\varepsilon/(1 - \gamma)$: with $T^{\hat\pi}\hat V = T^*\hat V$,
+How good must an approximate value be? If $\lVert\hat V - V^*\rVert_\infty \le \varepsilon$, the greedy policy $\hat\pi$ with respect to $\hat V$ satisfies $\lVert V^{\hat\pi} - V^*\rVert_\infty \le 2\gamma\varepsilon/(1 - \gamma)$: with $T^{\hat\pi}\hat V = T^*\hat V$ and all norms the max norm,
 
 $$
 \lVert V^{\hat\pi} - V^* \rVert \le \lVert T^{\hat\pi}V^{\hat\pi} - T^{\hat\pi}\hat V \rVert + \lVert T^*\hat V - T^*V^* \rVert \le \gamma\lVert V^{\hat\pi} - V^* \rVert + 2\gamma\varepsilon. \label{eq:vfa-greedy-error}
@@ -31,13 +31,13 @@ Max-norm guarantees are rarely available with approximation, though; the natural
 
 ### Least Squares and the Weighted Projection {#sec:vfa-least-squares}
 
-Policy evaluation becomes supervised learning once we have labels. Given states $s_i$ drawn from a distribution $\xi$ with labels $y_i$ whose mean is $V^\pi(s_i)$, linear least squares minimizes $\frac1N\sum_i(w^\top\phi(s_i) - y_i)^2$, by $\hat w = (\hat{\boldsymbol{\Phi}}^\top\hat{\boldsymbol{\Phi}})^{-1}\hat{\boldsymbol{\Phi}}^\top\hat Y$ or by stochastic gradient descent, $w_{i+1} = w_i - \alpha_i(w_i^\top\phi(s_i) - y_i)\phi(s_i)$. As $N \to \infty$ both converge to the minimizer of the expected loss, $w_{\mathrm{LS}} = (\boldsymbol{\Phi}^\top\boldsymbol{\Xi}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^\top\boldsymbol{\Xi}V^\pi$ with $\boldsymbol{\Xi} = \operatorname{diag}(\xi)$, assuming $\boldsymbol{\Phi}^\top\boldsymbol{\Xi}\boldsymbol{\Phi}$ invertible. Geometrically, $\boldsymbol{\Phi}w_{\mathrm{LS}}$ is the **projection**{{< index "projection" >}}
+Policy evaluation becomes supervised learning once we have labels. Given independent samples $(s_i, y_i)$ with $s_i \sim \xi$ and $\mathbb{E}[y_i \mid s_i] = V^\pi(s_i)$, of finite variance, linear least squares minimizes $\frac1N\sum_i(w^\top\phi(s_i) - y_i)^2$, by $\hat w = (\hat{\boldsymbol{\Phi}}^\top\hat{\boldsymbol{\Phi}})^{-1}\hat{\boldsymbol{\Phi}}^\top\hat Y$ (the rows of $\hat{\boldsymbol{\Phi}}$ are the $\phi(s_i)^\top$, the entries of $\hat Y$ the $y_i$) or by stochastic gradient descent, $w_{i+1} = w_i - \alpha_i(w_i^\top\phi(s_i) - y_i)\phi(s_i)$. If $\boldsymbol{\Phi}^\top\boldsymbol{\Xi}\boldsymbol{\Phi}$ is invertible, with $\boldsymbol{\Xi} = \operatorname{diag}(\xi)$, the first converges as $N \to \infty$ and the second, with Robbins–Monro step sizes, almost surely, to the minimizer of the expected loss $w_{\mathrm{LS}} = (\boldsymbol{\Phi}^\top\boldsymbol{\Xi}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^\top\boldsymbol{\Xi}V^\pi$. Geometrically, $\boldsymbol{\Phi}w_{\mathrm{LS}}$ is the **projection**{{< index "projection" >}}
 
 $$
 \Pi_\xi V = \boldsymbol{\Phi}(\boldsymbol{\Phi}^\top\boldsymbol{\Xi}\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}^\top\boldsymbol{\Xi}V \label{eq:vfa-projection}
 $$
 
-of $V$ onto the feature subspace in the weighted norm $\lVert z \rVert_\xi^2 = \sum_s\xi(s)z(s)^2$: the best representable approximation, measured where the states are sampled. Monte Carlo returns are unbiased labels, so Monte Carlo regression converges to $\Pi_\xi V^\pi$. The labels are noisy, though, and bootstrapping can trade noise for bias. In a chain where $s_1$ and $s_2$ pay rewards of mean $1$ and $2$ and lead to $s_3$ and $s_4$, which pay rewards of mean $0$ and $\varepsilon$, all with unit variance, Monte Carlo estimates $V(s_1)$ from the episodes through $s_1$ alone; a bootstrapping method that represents $s_3$ and $s_4$ by a *single* feature pools the episodes through both, and its estimate has smaller variance but converges to $1 + \varepsilon/2$ instead of $1$.
+of $V$ onto the feature subspace in the weighted norm $\lVert z \rVert_\xi^2 = \sum_s\xi(s)z(s)^2$: the best representable approximation, measured where the states are sampled. Monte Carlo returns are unbiased labels, so Monte Carlo regression converges to $\Pi_\xi V^\pi$. The labels are noisy, though, and bootstrapping can trade noise for bias. In an undiscounted episodic problem with two parallel paths $s_1 \to s_3 \to \text{end}$ and $s_2 \to s_4 \to \text{end}$, started equally often, whose independent unit-variance rewards have means $1, 2, 0, \varepsilon$ at $s_1, s_2, s_3, s_4$, Monte Carlo estimates $V(s_1)$ from the episodes through $s_1$ alone, with variance $4/N$ after $N$ episodes; a bootstrapping method that represents $s_3$ and $s_4$ by a *single* shared feature pools all $N$ episodes, with variance $3/N$, but converges to $1 + \varepsilon/2$ instead of $1$.
 
 ### The Projected Bellman Equation {#sec:vfa-pbe}
 
@@ -72,7 +72,7 @@ $$
 
 The expectations in {{< eqref "eq:vfa-Ab" >}} can be estimated from one long trajectory of $\pi$, since by the ergodic theorem ({{< xref "thm:mc-kac" "full" >}}) time averages along it converge to averages over $\xi$. This gives three algorithms.
 
-- **LSTD**{{< index "LSTD" >}} (least-squares TD) estimates $\hat{\mathbf{A}}_N = \frac1N\sum_t\phi(s_t)(\phi(s_t) - \gamma\phi(s_{t+1}))^\top$ and $\hat b_N = \frac1N\sum_t\phi(s_t)r_t$ and returns $\hat w_N = \hat{\mathbf{A}}_N^{-1}\hat b_N \to w^*$.{{< cite "bradtke1996" >}} With tabular features it computes the value in the maximum-likelihood model, like batch TD(0) ({{< xref "sec:mf-td" "full" >}}); the Sherman–Morrison formula ({{< xref "lem:toolkit-sherman" "full" >}}) updates $\hat{\mathbf{A}}_N^{-1}$ in $O(d^2)$ per sample.
+- **LSTD**{{< index "LSTD" >}} (least-squares TD) estimates $\hat{\mathbf{A}}_N = \frac1N\sum_t\phi(s_t)(\phi(s_t) - \gamma\phi(s_{t+1}))^\top$ and $\hat b_N = \frac1N\sum_t\phi(s_t)r_t$ and returns $\hat w_N = \hat{\mathbf{A}}_N^{-1}\hat b_N \to w^*$.{{< cite "bradtke1996" >}} With tabular features it computes the value in the maximum-likelihood model, like batch TD(0) ({{< xref "sec:mf-td" "full" >}}). The factor $1/N$ cancels in $\hat{\mathbf{A}}_N^{-1}\hat b_N$, and initializing the unnormalized sum at $\epsilon\mathbf{I}$ lets the Sherman–Morrison formula ({{< xref "lem:toolkit-sherman" "full" >}}) update its inverse in $O(d^2)$ per sample.
 - **Projected value iteration** iterates $\boldsymbol{\Phi}w_{n+1} = \Pi_\xi T^\pi\boldsymbol{\Phi}w_n$, a contraction, by solving at each step a regression with targets $r_t + \gamma\phi(s_{t+1})^\top w_n$. Any regression method can replace the least-squares fit, but the contraction, and with it convergence, is then lost in general.
 - **TD(0) with linear function approximation** takes one stochastic-gradient step on the squared temporal difference, treating the target as fixed:
 
@@ -80,21 +80,21 @@ $$
 w_{t+1} = w_t + \alpha_t\bigl(r_t + \gamma\phi(s_{t+1})^\top w_t - \phi(s_t)^\top w_t\bigr)\phi(s_t). \label{eq:vfa-td}
 $$
 
-This is not the gradient of any function, and it is not a contraction in $w$, so the convergence proof of {{< xref "thm:mf-td" "full" >}} does not apply. The ODE method does.
+In general this is not the gradient of any function, and it is not a contraction in $w$, so the convergence proof of {{< xref "thm:mf-td" "full" >}} does not apply. The ODE method does.
 
 {{< theorem note="Convergence of Linear TD(0)" label="thm:vfa-td" >}}
-Let $s_t \sim \xi$ be drawn independently, $s_{t+1} \sim \mathbf{P}_\pi(s_t, \cdot)$, with $\xi$ the stationary distribution of an irreducible chain, $\boldsymbol{\Phi}$ of full column rank, and step sizes satisfying {{< eqref "eq:mf-robbins-monro" >}}. Then $w_t \to w^* = \mathbf{A}^{-1}b$ with probability one.
+Replace $s_{t+1}$ in {{< eqref "eq:vfa-td" >}} by $s'_t \sim \mathbf{P}_\pi(s_t, \cdot)$, with the triples $(s_t, r_t, s'_t)$ independent across $t$, $s_t \sim \xi$ the stationary distribution of an irreducible chain, $\mathbb{E}[r_t \mid s_t] = r_\pi(s_t)$ of finite variance, $\boldsymbol{\Phi}$ of full column rank, and step sizes satisfying {{< eqref "eq:mf-robbins-monro" >}}. Then $w_t \to w^* = \mathbf{A}^{-1}b$ with probability one.
 {{< /theorem >}}
 
 {{< proof >}}
-The update is $w_{t+1} = w_t + \alpha_t(b - \mathbf{A}w_t + \omega_t)$ with zero-mean noise $\omega_t$, so by {{< xref "thm:mf-ode" "full" >}} it suffices that every eigenvalue of $\mathbf{A}$ has positive real part. First, $\boldsymbol{\Xi}(\mathbf{I} - \gamma\mathbf{P}_\pi)$ is positive definite: $z^\top\boldsymbol{\Xi}\mathbf{P}_\pi z \le \lVert z\rVert_\xi\lVert\mathbf{P}_\pi z\rVert_\xi \le \lVert z\rVert_\xi^2$ by Cauchy–Schwarz and fact (i) above, so $z^\top\boldsymbol{\Xi}(\mathbf{I} - \gamma\mathbf{P}_\pi)z \ge (1 - \gamma)\lVert z\rVert_\xi^2 > 0$ for $z \ne 0$. With $z = \boldsymbol{\Phi}\theta \ne 0$ for $\theta \ne 0$, $\theta^\top\mathbf{A}\theta > 0$. Finally, if $\mathbf{A}(x + iy) = (\alpha + i\beta)(x + iy)$, the real and imaginary parts give $\mathbf{A}x = \alpha x - \beta y$ and $\mathbf{A}y = \beta x + \alpha y$, so $x^\top\mathbf{A}x + y^\top\mathbf{A}y = \alpha(x^\top x + y^\top y)$, and $\alpha > 0$.
+The update is $w_{t+1} = w_t + \alpha_t(b - \mathbf{A}w_t + \omega_t)$ with martingale-difference noise, $\mathbb{E}[\omega_t \mid \text{past}] = 0$ and $\mathbb{E}[\lVert\omega_t\rVert^2 \mid \text{past}] \le C_1 + C_2\lVert w_t\rVert^2$ on the finite state space, so by {{< xref "thm:mf-ode" "full" >}} it suffices that every eigenvalue of $\mathbf{A}$ has positive real part. First, $\boldsymbol{\Xi}(\mathbf{I} - \gamma\mathbf{P}_\pi)$ is positive definite: $z^\top\boldsymbol{\Xi}\mathbf{P}_\pi z \le \lVert z\rVert_\xi\lVert\mathbf{P}_\pi z\rVert_\xi \le \lVert z\rVert_\xi^2$ by Cauchy–Schwarz and fact (i) above, so $z^\top\boldsymbol{\Xi}(\mathbf{I} - \gamma\mathbf{P}_\pi)z \ge (1 - \gamma)\lVert z\rVert_\xi^2 > 0$ for $z \ne 0$. With $z = \boldsymbol{\Phi}\theta \ne 0$ for $\theta \ne 0$, $\theta^\top\mathbf{A}\theta > 0$. Finally, if $\mathbf{A}(x + iy) = (\alpha + i\beta)(x + iy)$, the real and imaginary parts give $\mathbf{A}x = \alpha x - \beta y$ and $\mathbf{A}y = \beta x + \alpha y$, so $x^\top\mathbf{A}x + y^\top\mathbf{A}y = \alpha(x^\top x + y^\top y)$, and $\alpha > 0$.
 {{< /proof >}}
 
 With samples along a single trajectory the noise is correlated, and the same conclusion needs a finer argument that exploits mixing.{{< cite "tsitsiklis1997" >}} In episodic problems, the value of the terminal state must be set to zero explicitly: with approximation, updates at other states change $\hat V(\text{terminal})$ too, and nothing would correct it.
 
 ### The Deadly Triad {#sec:vfa-deadly-triad}
 
-The on-policy assumption in {{< xref "thm:vfa-pbe" "full" >}} is essential. Take two states with the single feature values $\phi(1) = 1$ and $\phi(2) = 2$, so $\hat V = (w, 2w)$, zero rewards, and both states moving to state $2$; then $V^\pi = 0$, exactly representable by $w = 0$. If the updates are made at state $1$ only — off-policy data — the expected update is $w \leftarrow w + \alpha(2\gamma w - w)$, which multiplies $w$ by $1 + \alpha(2\gamma - 1)$ and diverges whenever $\gamma > 1/2$. Bootstrapping, function approximation and off-policy data, each harmless alone, together make TD unstable: the **deadly triad**.{{< cite "tsitsiklis1997,sutton2018" >}}
+The on-policy assumption in {{< xref "thm:vfa-pbe" "full" >}} is essential. Take two states with the single feature values $\phi(1) = 1$ and $\phi(2) = 2$, so $\hat V = (w, 2w)$, zero rewards, and both states moving to state $2$; then $V^\pi = 0$, exactly representable by $w = 0$. If the updates are made at state $1$ only — off-policy data — the expected update is $w \leftarrow w + \alpha(2\gamma w - w)$, which multiplies $w$ by $1 + \alpha(2\gamma - 1)$ and diverges from any $w_0 \ne 0$ whenever $\gamma > 1/2$ — although $w^* = 0$ is the unique solution of the projected equation, it is unstable. Bootstrapping, function approximation and off-policy data, safe in any pair, together make TD unstable: the **deadly triad**.{{< cite "tsitsiklis1997,sutton2018" >}}
 
 {{< marginnote >}}The two-state example: $\mathbf{A} = \boldsymbol{\Phi}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\boldsymbol{\Phi}$ for a general weighting $\mathbf{D} = \operatorname{diag}(d_1, d_2)$ of the updates.{{< /marginnote >}}
 
@@ -111,7 +111,7 @@ $$
 \right)
 $$
 
-{{< marginnote >}}On-policy, $\mathbf{D}$ is the stationary distribution $(0, 1)$ of the chain and $\mathbf{A} = 4(1 - \gamma) > 0$: TD converges. With updates only at state $1$, $\mathbf{A} = 1 - 2\gamma$, negative for $\gamma > 1/2$: the ODE $\dot w = -\mathbf{A}w$ is unstable and TD diverges.{{< /marginnote >}}
+{{< marginnote >}}On-policy, $\mathbf{D} = \operatorname{diag}(0, 1)$ holds the stationary distribution of the chain (state $1$ is transient) and $\mathbf{A} = 4(1 - \gamma) > 0$: TD converges. Even the positive weighting $d_1 = d_2 = \tfrac12$ gives $\mathbf{A} = \tfrac52 - 3\gamma < 0$ for $\gamma > 5/6$. With updates only at state $1$, $\mathbf{A} = 1 - 2\gamma$, negative for $\gamma > 1/2$: the ODE $\dot w = -\mathbf{A}w$ is unstable and TD diverges.{{< /marginnote >}}
 
 ```js
 await show`{${triadA} /. {Subscript[d, 1] -> 0, Subscript[d, 2] -> 1}, ${triadA} /. {Subscript[d, 1] -> 1, Subscript[d, 2] -> 0}}`
@@ -159,7 +159,7 @@ $$
 \right)\right\}
 $$
 
-{{< marginnote >}}The stationary distribution $\xi$ — uniform, as the matrix is doubly stochastic — and the TD fixed point $w^* = \mathbf{A}^{-1}b$ as a function of $\gamma$.{{< /marginnote >}}
+{{< marginnote >}}With the stationary distribution $\xi$ uniform, as the matrix is doubly stochastic, the TD fixed point $w^* = \mathbf{A}^{-1}b$ as a function of $\gamma$.{{< /marginnote >}}
 
 ```js
 const vfaW = await show`With[{P = ${vfaM}[[1]], r = ${vfaM}[[2]], Phi = ${vfaM}[[3]], Xi = IdentityMatrix[3]/3}, Simplify[Inverse[Transpose[Phi] . Xi . (IdentityMatrix[3] - \[Gamma] P) . Phi] . Transpose[Phi] . Xi . r]]`
@@ -177,7 +177,7 @@ await show`With[{P = ${vfaM}[[1]], r = ${vfaM}[[2]], Phi = ${vfaM}[[3]], Xi = Id
 ```
 
 $$
-\bigl(\text{TD error},\ \text{bound},\ \text{ratio}\bigr) =
+\bigl(\text{squared TD error},\ \text{squared bound},\ \text{ratio}\bigr) =
 \{0.3346,1.406,0.2380\}
 $$
 
@@ -209,11 +209,11 @@ $$
 using {{< eqref "eq:vfa-api-step" >}} for the first bracket. As $V^* - V^{\pi_{k+1}} \ge 0$, this bounds its max norm, and iterating the recursion $e_{k+1} \le \gamma e_k + a/(1 - \gamma)$ gives the claim.
 {{< /proof >}}
 
-The policies need not converge — they may oscillate within the bound — and the factor $1/(1 - \gamma)^2$ is the price of max-norm errors. If the improvement is a $T$-step lookahead, $\lVert T^{\pi_{k+1}}\hat V_k - (T^*)^T\hat V_k\rVert \le \varepsilon$, the same proof with the $\gamma^T$-contraction $(T^*)^T$ gives $\frac{\varepsilon + 2\gamma\delta}{(1 - \gamma)(1 - \gamma^T)}$: deeper search makes value errors less harmful.
+The policies need not converge — they may oscillate within the bound — and the factor $1/(1 - \gamma)^2$ is the price of max-norm errors. If the improvement is an approximate $T$-step lookahead — greedy with respect to $(T^*)^{T-1}\hat V_k$, $\lVert T^{\pi_{k+1}}(T^*)^{T-1}\hat V_k - (T^*)^T\hat V_k\rVert_\infty \le \varepsilon$ — the same proof with $(T^*)^{T-1}V^{\pi_k}$ in place of $V^{\pi_k}$ and the $\gamma^T$-contraction $(T^*)^T$ gives $\frac{\varepsilon + 2\gamma^T\delta}{(1 - \gamma)(1 - \gamma^T)}$: deeper search dampens value errors geometrically.{{< sidenote >}}The source states this bound with the condition $\lVert T^{\pi_{k+1}}\hat V_k - (T^*)^T\hat V_k\rVert \le \varepsilon$, which fails even for an exact lookahead because the two sides back up different numbers of steps, and keeps $2\gamma\delta$ in the numerator.{{< /sidenote >}}
 
-How is the improvement step done when the states are too many? **Classification-based policy iteration** computes the greedy action at sampled states, using the model, and fits a parametric policy, for instance a softmax $\pi(a \mid s; w') \propto e^{w'^\top\phi(s, a)}$, by maximum likelihood. **Monte Carlo tree search**{{< index "Monte Carlo tree search" >}} approximates the $T$-step lookahead itself: it grows a search tree from the current state, choosing at each node the action that maximizes $Q(s, a) + B(s, a)$ with an exploration bonus — $c\sqrt{\log\sum_b N(s, b)/(1 + N(s, a))}$ in UCT,{{< cite "kocsis2006" >}} or $c\,\pi(a \mid s)\sqrt{\sum_b N(s, b)}/(1 + N(s, a))$ in AlphaZero, where the policy network $\pi$ steers the search — and evaluates the leaves with the value network.{{< cite "silver2017,silver2018" >}} AlphaGo Zero is exactly this approximate policy iteration with neural networks: the search improves the network's policy, the network is trained to imitate the search and to predict the outcome, and games are generated by self-play against the current policy.
+How is the improvement step done when the states are too many? **Classification-based policy iteration** computes the greedy action at sampled states, using the model, and fits a parametric policy, for instance a softmax $\pi(a \mid s; w') \propto e^{w'^\top\phi(s, a)}$, by maximum likelihood. **Monte Carlo tree search**{{< index "Monte Carlo tree search" >}} approximates the $T$-step lookahead itself: it grows a search tree from the current state, choosing at each node the action that maximizes $Q(s, a) + B(s, a)$ with an exploration bonus — $c\sqrt{\log\bigl(\sum_b N(s, b)\bigr)/N(s, a)}$ in UCT, which tries unvisited actions first,{{< cite "kocsis2006" >}} or $c\,\pi(a \mid s)\sqrt{\sum_b N(s, b)}/(1 + N(s, a))$ in AlphaZero, where the policy network $\pi$ steers the search — and evaluates the leaves with the value network.{{< cite "silver2017,silver2018" >}} AlphaGo Zero is exactly this approximate policy iteration with neural networks: the search improves the network's policy, the network is trained to imitate the search and to predict the outcome, and games are generated by self-play against the current policy.
 
-Without a model, the improvement step needs action values. **SARSA with function approximation** interleaves evaluation of $\hat Q(s, a; w)$ with $\varepsilon$-greedy improvement. **LSPI** (least-squares policy iteration) works on a fixed batch: since $Q^{\pi_{\text{greedy}}}(s, a) = r(s, a) + \gamma\mathbb{E}[Q^{\pi_{\text{greedy}}}(s', \pi_{\text{greedy}}(s'))]$ involves the policy only at the next state, LSTD for action values, $w_k = \hat{\mathbf{A}}_k^{-1}\hat b$ with $\hat{\mathbf{A}}_k = \frac1N\sum_t\phi(s_t, a_t)\bigl(\phi(s_t, a_t) - \gamma\phi(s_{t+1}, a^*_{t+1})\bigr)^\top$ and $a^*_{t+1}$ greedy for $w_{k-1}$, evaluates each new greedy policy on the same data.{{< cite "lagoudakis2003" >}}
+Without a model, the improvement step needs action values. **SARSA with function approximation** interleaves evaluation of $\hat Q(s, a; w)$ with $\varepsilon$-greedy improvement. **LSPI** (least-squares policy iteration) works on a fixed batch: since $Q^{\pi_{\text{greedy}}}(s, a) = r(s, a) + \gamma\mathbb{E}[Q^{\pi_{\text{greedy}}}(s', \pi_{\text{greedy}}(s'))]$ involves the policy only at the next state, LSTD for action values, $w_k = \hat{\mathbf{A}}_k^{-1}\hat b$ with $\hat{\mathbf{A}}_k = \frac1N\sum_t\phi(s_t, a_t)\bigl(\phi(s_t, a_t) - \gamma\phi(s_{t+1}, a^*_{t+1})\bigr)^\top$, $\hat b = \frac1N\sum_t\phi(s_t, a_t)r_t$ and $a^*_{t+1}$ greedy for $w_{k-1}$, evaluates each new greedy policy on the same data. Because the batch is fixed, these evaluations are off-policy: $\mathbf{A}_k$ need not be positive definite, or even invertible (regularization is used in practice), and {{< xref "thm:vfa-pbe" "full" >}} does not apply.{{< cite "lagoudakis2003" >}}
 
 ## Approximate Value Iteration {#sec:vfa-avi}
 
@@ -222,31 +222,31 @@ Approximate value iteration aims directly at $Q^*$, through the projected optima
 - **Q-learning with function approximation** takes semi-gradient steps $w \leftarrow w + \alpha\bigl(r_t + \gamma\max_a\hat Q(s_{t+1}, a; w) - \hat Q(s_t, a_t; w)\bigr)\nabla_w\hat Q(s_t, a_t; w)$.
 - **Fitted Q-iteration** solves, on a fixed batch, the sequence of regression problems with targets $r_t + \gamma\max_a\hat Q(s_{t+1}, a; w_k)$, using any regression method.{{< cite "ernst2005,riedmiller2005" >}}
 
-The contrast with LSPI is instructive. For linear features, fitted Q-iteration minimizes $\sum_t\bigl(w^\top\phi(s_t, a_t) - r_t - \gamma w_k^\top\phi(s_{t+1}, a^*_{t+1})\bigr)^2$, with the next-state weights *frozen* at $w_k$, while LSPI solves for $w$ appearing on both sides. With tabular features, fitted Q-iteration is value iteration and LSPI is policy iteration, both on the empirical model.
+The contrast with LSPI is instructive. For linear features, with $a^*_{t+1}$ greedy for $w_k$, fitted Q-iteration sets $w_{k+1} = \operatorname{argmin}_w\sum_t\bigl(w^\top\phi(s_t, a_t) - r_t - \gamma w_k^\top\phi(s_{t+1}, a^*_{t+1})\bigr)^2$, with the next-state weights *frozen* at $w_k$, while LSPI solves the fixed-point equation $\sum_t\phi(s_t, a_t)\bigl(w^\top\phi(s_t, a_t) - r_t - \gamma w^\top\phi(s_{t+1}, a^*_{t+1})\bigr) = 0$ — the projected equation, not the minimization of the squared residual with $w$ on both sides, which would be biased in stochastic problems. With tabular features, fitted Q-iteration is value iteration and LSPI is policy iteration, both on the empirical model.
 
 The **deep Q-network** (DQN) made Q-learning work with deep networks on Atari games, from pixels, using two stabilizing devices that interpolate between online Q-learning and fitted Q-iteration:{{< cite "mnih2015" >}} a **replay buffer**, from which minibatches are sampled uniformly to break the correlation between consecutive updates, and a **target network**, a copy $\bar w$ of the weights held fixed for many updates and used in the targets $r + \gamma\max_a\hat Q(s', a; \bar w)$, which makes each phase between copies a regression problem, as in fitted Q-iteration.
 
 {{< thm kind="algorithm" note="Deep Q-Network (DQN)" label="alg:vfa-dqn" >}}
-**Input:** buffer size, minibatch size $B$, target period $K$, initial weights $w$.
+**Input:** buffer capacity $M$, minibatch size $B$, target period $K$, initial weights $w$.
 **Initialize:** $\bar w \leftarrow w$; empty replay buffer $\mathcal{D}$.
 
 1. For $t = 0, 1, \dots$:
-   1. in state $s_t$, take an $\varepsilon$-greedy action $a_t$ for $\hat Q(s_t, \cdot; w)$; observe $r_t, s_{t+1}$; store $(s_t, a_t, r_t, s_{t+1})$ in $\mathcal{D}$;
-   2. sample a minibatch of $B$ transitions $(s_i, a_i, r_i, s'_i)$ from $\mathcal{D}$, with targets $y_i = r_i + \gamma\max_a\hat Q(s'_i, a; \bar w)$;
-   3. take a gradient step on $\frac1B\sum_i\bigl(\hat Q(s_i, a_i; w) - y_i\bigr)^2$;
+   1. in state $s_t$, take an $\varepsilon$-greedy action $a_t$ for $\hat Q(s_t, \cdot; w)$; observe $r_t, s_{t+1}$; store $(s_t, a_t, r_t, s_{t+1})$ in $\mathcal{D}$, evicting the oldest transition if $\lvert\mathcal{D}\rvert = M$;
+   2. sample a minibatch of $B$ transitions $(s_i, a_i, r_i, s'_i)$ from $\mathcal{D}$, with targets $y_i = r_i + \gamma\max_a\hat Q(s'_i, a; \bar w)$ (or $y_i = r_i$ if $s'_i$ is terminal);
+   3. take a gradient descent step on $\frac1B\sum_i\bigl(\hat Q(s_i, a_i; w) - y_i\bigr)^2$;
    4. every $K$ steps, set $\bar w \leftarrow w$.
 {{< /thm >}}
 
 ## Beyond the Book {#sec:vfa-beyond}
 
-**Taming the deadly triad.** Gradient-TD methods minimize the projected Bellman error $\lVert\Pi_\xi T^\pi\boldsymbol{\Phi}w - \boldsymbol{\Phi}w\rVert_\xi^2$ by true stochastic gradient descent, with a second set of weights estimating a correction term, and so converge off-policy with linear features;{{< cite "sutton2009" >}} emphatic TD reweights the updates so that the off-policy $\mathbf{A}$ becomes positive definite.{{< cite "sutton2016" >}} In deep reinforcement learning, double Q-learning, prioritized replay, multi-step targets and distributional heads, combined in Rainbow, made DQN far more reliable.{{< cite "vanhasselt2016,hessel2018" >}}
+**Taming the deadly triad.** Gradient-TD methods minimize the off-policy projected Bellman error $\lVert\Pi_\mu T^\pi\boldsymbol{\Phi}w - \boldsymbol{\Phi}w\rVert_\mu^2$, weighted by the behavior distribution $\mu$, by a two-timescale stochastic gradient method in which a second set of weights estimates a correction term, and so converge off-policy with linear features whenever the projected equation has a unique solution;{{< cite "sutton2009" >}} emphatic TD reweights the updates so that the off-policy $\mathbf{A}$ becomes positive definite.{{< cite "sutton2016" >}} In deep reinforcement learning, double Q-learning, prioritized replay, multi-step targets and distributional heads, combined in Rainbow, made DQN far more reliable.{{< cite "vanhasselt2016,hessel2018" >}}
 
-**When does approximation make learning tractable?** If the transitions and rewards are linear in known $d$-dimensional features (a *linear MDP*), optimism with least-squares value iteration, LSVI-UCB, has regret $\tilde O(\sqrt{d^3H^3N})$, independent of the number of states.{{< cite "jin2020linear" >}} But mere *realizability* is not enough: even if $Q^*$ is exactly linear in known features, Weisz, Amortila and Szepesvári proved that planning with a simulator can require exponentially many queries in the dimension or the horizon.{{< cite "weisz2021" >}} Structural conditions such as low Bellman rank, which bound how the Bellman errors of the function class interact, characterize much of what is efficiently learnable.{{< cite "jiang2017" >}}
+**When does approximation make learning tractable?** In an episodic problem of horizon $H$ with rewards in $[0, 1]$, if the transitions and rewards are linear in known $d$-dimensional features (a *linear MDP*), optimism with least-squares value iteration, LSVI-UCB, has regret $\tilde O(\sqrt{d^3H^3N})$ over $N$ steps, independent of the numbers of states and actions.{{< cite "jin2020linear" >}} But mere *realizability* is not enough: even if $Q^*$ is exactly linear in known features, Weisz, Amortila and Szepesvári proved that planning with a simulator can require a number of queries exponential in $\min(d, H)$.{{< cite "weisz2021" >}} Structural conditions such as low Bellman rank, which bound how the Bellman errors of the function class interact, characterize much of what is efficiently learnable.{{< cite "jiang2017" >}}
 
 ## Exercises {#sec:vfa-exercises}
 
 {{< thm kind="exercise" label="ex:vfa-tabular" >}}
-Show that with tabular features, $\Pi_\xi = \mathbf{I}$, the projected Bellman equation is the Bellman equation, and linear TD(0) is tabular TD(0) with state-dependent step sizes.
+Show that with tabular features and $\xi > 0$, $\Pi_\xi = \mathbf{I}$, the projected Bellman equation is the Bellman equation, and linear TD(0) is tabular TD(0) with a step size $\alpha_t$ shared by all states.
 {{< /thm >}}
 
 {{< details summary="Solution" >}}
@@ -258,7 +258,7 @@ Derive the weaker bound $\lVert V^\pi - \boldsymbol{\Phi}w^*\rVert_\xi \le \frac
 {{< /thm >}}
 
 {{< details summary="Solution" >}}
-$\lVert V^\pi - \boldsymbol{\Phi}w^*\rVert \le \lVert V^\pi - \Pi_\xi V^\pi\rVert + \lVert\Pi_\xi T^\pi V^\pi - \Pi_\xi T^\pi\boldsymbol{\Phi}w^*\rVert \le \lVert V^\pi - \Pi_\xi V^\pi\rVert + \gamma\lVert V^\pi - \boldsymbol{\Phi}w^*\rVert$; rearrange. It is weaker because $1 - \gamma^2 = (1 - \gamma)(1 + \gamma) \ge (1 - \gamma)^2$, so $1/\sqrt{1 - \gamma^2} \le 1/(1 - \gamma)$.
+$\lVert V^\pi - \boldsymbol{\Phi}w^*\rVert_\xi \le \lVert V^\pi - \Pi_\xi V^\pi\rVert_\xi + \lVert\Pi_\xi T^\pi V^\pi - \Pi_\xi T^\pi\boldsymbol{\Phi}w^*\rVert_\xi \le \lVert V^\pi - \Pi_\xi V^\pi\rVert_\xi + \gamma\lVert V^\pi - \boldsymbol{\Phi}w^*\rVert_\xi$; rearrange. It is weaker because $1 - \gamma^2 = (1 - \gamma)(1 + \gamma) \ge (1 - \gamma)^2$, so $1/\sqrt{1 - \gamma^2} \le 1/(1 - \gamma)$.
 
 {{< marginnote >}}The ratio of the two constants, $(1 - \gamma)/\sqrt{1 - \gamma^2} = \sqrt{(1 - \gamma)/(1 + \gamma)}$, at $\gamma = 0.9$ and $0.99$.{{< /marginnote >}}
 

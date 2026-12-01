@@ -5,7 +5,7 @@ weight: 90
 label: "ch:mf"
 ---
 
-{{< newthought "An agent need not learn the model" />}} in order to act well: it can learn the value function directly. Model-free methods replace each expectation of the dynamic programming operators by a single sampled transition, and average the noise away by small steps.{{< cite "mannor2025,sutton2018" >}} This chapter builds them in order of sophistication: Q-learning on a deterministic system, where no averaging is needed; Monte Carlo evaluation, which averages complete returns; **stochastic approximation**, the theory of noisy fixed-point iterations that underlies everything else; and the **bootstrapping** methods built on it — TD(0), Q-learning, SARSA, and their multi-step versions — ending with off-policy evaluation by importance sampling.
+{{< newthought "An agent need not learn the model" />}} in order to act well: it can learn the value function directly. Model-free methods either average sampled returns, or replace each expectation of the dynamic programming operators by a single sampled transition and average the noise away by small steps.{{< cite "mannor2025,sutton2018" >}} This chapter builds them in order of sophistication: Q-learning on a deterministic system, where no averaging is needed; Monte Carlo evaluation, which averages complete returns; **stochastic approximation**, the theory of noisy fixed-point iterations that underlies everything else; and the **bootstrapping** methods built on it — TD(0), Q-learning, SARSA, and their multi-step versions — ending with off-policy evaluation by importance sampling.
 
 ## Q-Learning on a Deterministic System {#sec:mf-ddp}
 
@@ -25,28 +25,28 @@ If every pair $(s, a)$ is updated infinitely often, then $\hat Q_t \to Q^*$.
 Let $\delta_t = \lVert\hat Q_t - Q^*\rVert_\infty$. At the updated pair, $\lvert\hat Q_{t+1}(s_t, a_t) - Q^*(s_t, a_t)\rvert = \gamma\lvert\max_{a'}\hat Q_t(s'_t, a') - \max_{a'}Q^*(s'_t, a')\rvert \le \gamma\delta_t$, and other pairs do not change, so $\delta_t$ never increases. Over any interval in which every pair is updated at least once, every pair ends with error at most $\gamma$ times the error at the start of the interval, so $\delta$ shrinks by $\gamma$; there are infinitely many disjoint such intervals.
 {{< /proof >}}
 
-The transitions can come from anywhere — Q-learning is **off-policy**{{< index "off-policy" >}}, and only requires that every pair keeps being tried. A common way to ensure it is the **$\varepsilon$-greedy** rule: with probability $1 - \varepsilon$ take an action maximizing $\hat Q_t(s_t, \cdot)$, otherwise a uniformly random one.
+The transitions can come from anywhere — Q-learning is **off-policy**{{< index "off-policy" >}}, and only requires that every pair keeps being tried. A common way to ensure it is the **$\varepsilon$-greedy** rule: with probability $1 - \varepsilon$ take an action maximizing $\hat Q_t(s_t, \cdot)$, otherwise a uniformly random one. It tries every action infinitely often at every state visited infinitely often, and hence every pair when the system is communicating or episodes restart across the states.
 
 ## Monte Carlo Evaluation {#sec:mf-mc}
 
-To evaluate a policy $\pi$ in an episodic problem, the most direct estimate of $V^\pi(s)$ averages the returns observed after visits to $s$. **First-visit** Monte Carlo{{< index "Monte Carlo" >}} uses, in each episode, the return from the first visit to $s$; these returns are independent and unbiased. **Every-visit** Monte Carlo uses the returns from all visits, which are dependent and, as we will see, biased in small samples; it averages all of them together, $\hat V(s) = \sum_{i,j}G_{i,j}/\sum_i n_i$, where $G_{i,j}$ is the return after the $j$-th of the $n_i$ visits to $s$ in episode $i$. Monte Carlo needs no Markov property — it averages what happens — but it must wait for the end of the episode, and it learns nothing about a state from episodes that do not visit it.
+To evaluate a policy $\pi$ in an episodic problem (in this section returns are undiscounted, $\gamma = 1$), the most direct estimate of $V^\pi(s)$ averages the returns observed after visits to $s$. **First-visit** Monte Carlo{{< index "Monte Carlo" >}} uses, in each episode, the return from the first visit to $s$; these returns are independent and unbiased. **Every-visit** Monte Carlo uses the returns from all visits, which are dependent and, as we will see, biased in small samples; it pools all of them, $\hat V(s) = \sum_{i,j}G_{i,j}/\sum_i n_i$, where $G_{i,j}$ is the return after the $j$-th of the $n_i$ visits to $s$ in episode $i$ (averaging the per-episode averages instead would stay biased even in the limit). Monte Carlo does not use the Markov property to compute its estimates — it averages what happens; without it, though, the average estimates the return given the distribution of histories at the first visit rather than a function of the state alone. It must wait for the end of the episode, and it learns nothing about a state from episodes that do not visit it.
 
 {{< theorem note="Sample Complexity of First-Visit Monte Carlo" label="thm:mf-mc" >}}
-Run $n$ episodes of $\pi$, each of length at most $T$ with rewards in $[0, 1]$, and call a state **$\alpha$-good** if an episode visits it with probability at least $\alpha$. If $n \ge 2m/\alpha$ with $m = \frac{T^2}{2\lambda^2}\log\frac{4\lvert\mathcal{S}\rvert}{\delta}$ and $m \ge 4\log(2\lvert\mathcal{S}\rvert/\delta)$, then with probability at least $1 - \delta$ the first-visit estimate is $\lambda$-accurate at every $\alpha$-good state.
+Run $n$ episodes of $\pi$, each of length at most $T$ with rewards in $[0, 1]$, and call a state **$\alpha$-good** if an episode visits it with probability at least $\alpha$. If $n \ge 2m/\alpha$ with $m = \max\bigl(\frac{T^2}{2\lambda^2}\log\frac{4\lvert\mathcal{S}\rvert}{\delta},\ 4\log\frac{2\lvert\mathcal{S}\rvert}{\delta}\bigr)$, then with probability at least $1 - \delta$ the first-visit estimate is $\lambda$-accurate at every $\alpha$-good state.
 {{< /theorem >}}
 
 {{< proof >}}
-An $\alpha$-good state is visited in at least $2m$ episodes on average; by the multiplicative Chernoff bound, it is visited in fewer than $m$ with probability at most $e^{-m/4} \le \delta/(2\lvert\mathcal{S}\rvert)$. Given at least $m$ visits, the first-visit returns are independent, in $[0, T]$, with mean $V^\pi(s)$, so Hoeffding's inequality bounds the failure probability by $\delta/(2\lvert\mathcal{S}\rvert)$; a union bound over the states completes the proof.
+An $\alpha$-good state is visited in at least $2m$ episodes on average; by the multiplicative Chernoff bound, it is visited in fewer than $m$ with probability at most $e^{-m/4} \le \delta/(2\lvert\mathcal{S}\rvert)$. Conditioned on any number $k \ge m$ of visiting episodes, the first-visit returns are independent, in $[0, T]$, with mean $V^\pi(s)$, so Hoeffding's inequality bounds the failure probability by $2e^{-2k\lambda^2/T^2} \le \delta/(2\lvert\mathcal{S}\rvert)$; a union bound over the states completes the proof.
 {{< /proof >}}
 
-The two estimators differ on a simple example. In a chain where state $s_1$ pays $1$ per step and moves to the terminal state with probability $p$, the return from $s_1$ is the episode length $\tau$, geometric with mean $V(s_1) = 1/p$. From the single episode $(s_1, s_1, s_1, s_1, \text{end})$, first visit estimates $4$; every visit averages $4, 3, 2, 1$ into $2.5$. First visit agrees with the **maximum-likelihood** model, which estimates $\hat p = 1/4$ from the four observed transitions and predicts $1/\hat p = 4$. This is no accident: the first-visit estimate of $s$ is the value of $s$ in the maximum-likelihood model fitted to the **reduced sample** of $s$ — the episodes that visit $s$, each cut at its first visit — because in that model the expected number of visits to each state $v$ equals its empirical frequency $n(v)/N$, and the value is then $\sum_v (n(v)/N)\hat r(v)$, the average return. Every visit, on the other hand, minimizes the squared error $\sum_{i,j}(\hat V(s) - G_{i,j})^2$, and its bias, which comes from the dependence between returns of the same episode, vanishes as the number of episodes grows.
+The two estimators differ on a simple example. In a chain where state $s_1$ pays $1$ per step and moves to the terminal state with probability $p$, the return from $s_1$ is the episode length $\tau$, geometric with mean $V(s_1) = 1/p$. From the single episode $(s_1, s_1, s_1, s_1, \text{end})$, first visit estimates $4$; every visit averages $4, 3, 2, 1$ into $2.5$. First visit agrees with the **maximum-likelihood** model of the chain induced by $\pi$, which estimates $\hat p = 1/4$ from the four observed transitions and predicts $1/\hat p = 4$. This is no accident: the first-visit estimate of $s$ is the undiscounted value of $s$ in the maximum-likelihood chain fitted to the **reduced sample** of $s$ — the episodes that visit $s$, each with the prefix before its first visit dropped — because in that model the expected number of visits to each state $v$ equals its empirical frequency $n(v)/N$, and the value is then $\sum_v (n(v)/N)\hat r(v)$, the average return. Every visit, on the other hand, minimizes the squared error $\sum_{i,j}(\hat V(s) - G_{i,j})^2$, and its bias, which comes from the dependence between returns of the same episode, vanishes as the number of episodes grows.
 
 ### Monte Carlo Control {#sec:mf-mc-control}
 
 To improve a policy without a model, Monte Carlo estimates $Q^\pi$ instead of $V^\pi$ and acts $\varepsilon$-greedily with respect to it, so that every action keeps being tried. An **$\varepsilon$-greedy policy** plays a preferred action $\bar a_s$ with probability $1 - \varepsilon + \varepsilon/\lvert\mathcal{A}\rvert$ and every other action with probability $\varepsilon/\lvert\mathcal{A}\rvert$.
 
 {{< theorem note="Policy Improvement among ε-Greedy Policies" label="thm:mf-esoft" >}}
-If $\pi_1$ is $\varepsilon$-greedy and $\pi_2$ is $\varepsilon$-greedy with respect to $Q^{\pi_1}$, then $V^{\pi_2} \ge V^{\pi_1}$.
+In a discounted problem, or an episodic one in which every policy is proper, if $\pi_1$ is $\varepsilon$-greedy and $\pi_2$ is $\varepsilon$-greedy with respect to $Q^{\pi_1}$, then $V^{\pi_2} \ge V^{\pi_1}$.
 {{< /theorem >}}
 
 {{< proof >}}
@@ -70,10 +70,10 @@ $$
 X_{t+1} = X_t + \alpha_t\bigl(f(X_t) + \omega_t\bigr), \label{eq:mf-sa}
 $$
 
-where $f$ is the expected update and $\omega_t$ zero-mean noise. The step sizes must be large enough for the iterates to travel anywhere and small enough to average the noise away: for each component,
+where $f$ is the expected update and $\omega_t$ zero-mean noise. The step sizes, nonnegative and determined by the past, must be large enough for the iterates to travel anywhere and small enough to average the noise away: for each component $s$, counting only the rounds at which it is updated,
 
 $$
-\sum_t \alpha_t = \infty, \qquad \sum_t \alpha_t^2 < \infty. \label{eq:mf-robbins-monro}
+\sum_t \alpha_t(s)\,\mathbb{1}[s_t = s] = \infty, \qquad \sum_t \alpha_t(s)^2\,\mathbb{1}[s_t = s] < \infty \quad \text{almost surely}. \label{eq:mf-robbins-monro}
 $$
 
 Two kinds of structure in $f$ guarantee convergence.
@@ -81,22 +81,22 @@ Two kinds of structure in $f$ guarantee convergence.
 **Contraction.** In the asynchronous form used by tabular methods, only the component $s_t$ is updated at time $t$: $X_{t+1}(s_t) = (1 - \alpha_t)X_t(s_t) + \alpha_t\bigl((HX_t)(s_t) + \omega_t\bigr)$.
 
 {{< theorem note="Stochastic Approximation with a Contraction" label="thm:mf-sa-contraction" >}}
-Suppose the step sizes of every component satisfy {{< eqref "eq:mf-robbins-monro" >}} with probability one (so every component is updated infinitely often), the noise satisfies $\mathbb{E}[\omega_t \mid \text{past}] = 0$ and $\lvert\omega_t\rvert \le B$, and $H$ is a max-norm pseudo-contraction: $\lVert HX - X^* \rVert_\infty \le \gamma\lVert X - X^* \rVert_\infty$ for some $X^*$ and $\gamma < 1$. Then $X_t \to X^*$ with probability one.
+Suppose the step sizes of every component satisfy {{< eqref "eq:mf-robbins-monro" >}} with probability one (so every component is updated infinitely often), the noise satisfies $\mathbb{E}[\omega_t \mid \text{past}] = 0$ and $\lvert\omega_t\rvert \le B$, and $H$ is a max-norm pseudo-contraction: $\lVert HX - X^* \rVert_\infty \le \gamma\lVert X - X^* \rVert_\infty$ for some $X^*$ and $\gamma < 1$. Then $X_t \to X^*$ with probability one. The same conclusion holds if the bound on the noise is replaced by $\mathbb{E}[\omega_t^2 \mid \text{past}] \le A + B\lVert X_t\rVert_\infty^2$.
 {{< /theorem >}}
 
 The proof works in phases.{{< cite "jaakkola1994,tsitsiklis1994,bertsekas1996" >}} If at the start of a phase $\lVert X_t - X^* \rVert \le D$, then without noise each component would move toward the box of radius $\gamma D$ around $X^*$ at a rate set by the step sizes; the noise, a martingale with bounded increments weighted by square-summable steps, has an accumulated effect that tends to zero; so after a long enough phase the error is below $\frac{1 + \gamma}{2}D$, and the radii shrink geometrically to zero.
 
-**The ODE method.** When $f$ is not a contraction, the iterates can still be compared with the ordinary differential equation $\dot\theta = f(\theta)$: on the time scale $\tau_t = \sum_{k<t}\alpha_k$, the noise averages out and the iterates follow the flow.{{< cite "borkar2000" >}}
+**The ODE method.** When $X \mapsto X + f(X)$ is not a contraction, the iterates can still be compared with the ordinary differential equation $\dot\theta = f(\theta)$: on the time scale $\tau_t = \sum_{k<t}\alpha_k$, the noise averages out and the iterates follow the flow.{{< cite "borkar2000" >}}
 
 {{< theorem note="The ODE Method" label="thm:mf-ode" >}}
-Suppose {{< eqref "eq:mf-robbins-monro" >}} holds, $\mathbb{E}[\omega_t \mid \text{past}] = 0$ with $\mathbb{E}[\lVert\omega_t\rVert^2 \mid \text{past}] \le A + B\lVert X_t \rVert^2$, $f$ is Lipschitz, the ODE $\dot\theta = f(\theta)$ has a globally asymptotically stable equilibrium $X^*$, and the iterates remain bounded. Then $X_t \to X^*$ with probability one. If $f(X) = \mathbf{A}X + b$ is affine, boundedness is automatic, and the condition is that every eigenvalue of $\mathbf{A}$ has negative real part.
+Suppose {{< eqref "eq:mf-robbins-monro" >}} holds, $\mathbb{E}[\omega_t \mid \text{past}] = 0$ with $\mathbb{E}[\lVert\omega_t\rVert^2 \mid \text{past}] \le A + B\lVert X_t \rVert^2$, $f$ is Lipschitz, the ODE $\dot\theta = f(\theta)$ has a globally asymptotically stable equilibrium $X^*$, and the iterates remain bounded with probability one. Then $X_t \to X^*$ with probability one. If $f(X) = \mathbf{A}X + b$ is affine and every eigenvalue of $\mathbf{A}$ has negative real part, both the stability and the boundedness hold automatically.
 {{< /theorem >}}
 
-The two methods are not interchangeable. A contraction gives convergence without any boundedness assumption, while the ODE method covers updates that are stable without being contractions in any norm, as linear temporal-difference learning will be ({{< xref "ch:vfa" "full" >}}). The stability theory of linear ODEs is in {{< xref "sec:toolkit-ode" "full" >}}.
+The two methods are not interchangeable. A contraction gives convergence without any boundedness assumption, while the ODE method covers updates that are stable without being contractions in the max norm or in any Euclidean norm with diagonal weights, as linear temporal-difference learning will be ({{< xref "ch:vfa" "full" >}}). (A stable linear iteration always contracts in *some* quadratic norm, given by a Lyapunov function, but that norm depends on the unknown matrix.) The stability theory of linear ODEs is in {{< xref "sec:toolkit-ode" "full" >}}.
 
 ### In Wolfram Language {#sec:mf-wl-sa}
 
-{{< marginnote >}}A linear iteration $X_{t+1} = X_t + \alpha\mathbf{A}X_t$ that is not a contraction: with $\alpha = 0.2$, the first step from $X_0 = (0, 1)$ lengthens the vector.{{< /marginnote >}}
+{{< marginnote >}}A linear iteration $X_{t+1} = X_t + \alpha\mathbf{A}X_t$ that is not a Euclidean contraction: with $\alpha = 0.2$, the first step from $X_0 = (0, 1)$ lengthens the vector.{{< /marginnote >}}
 
 ```js
 const saA = await show`{{-3, -3}, {21/10, 19/10}}`
@@ -112,7 +112,7 @@ $$
 \right)
 $$
 
-{{< marginnote >}}The lengths $\lVert X_1\rVert$ and $\lVert X_0 \rVert$, the eigenvalues of $\mathbf{A}$ (negative real part $-0.55$, so the ODE $\dot X = \mathbf{A}X$ is stable) and the spectral radius of $\mathbf{I} + 0.2\mathbf{A}$, below one: the iteration converges although no single step contracts.{{< /marginnote >}}
+{{< marginnote >}}The lengths $\lVert X_1\rVert$ and $\lVert X_0 \rVert$, the eigenvalues of $\mathbf{A}$ (negative real part $-0.55$, so the ODE $\dot X = \mathbf{A}X$ is stable) and the spectral radius of $\mathbf{I} + 0.2\mathbf{A}$, below one: the iteration converges although the one-step map is not a contraction in the Euclidean norm, so individual steps can lengthen the iterate.{{< /marginnote >}}
 
 ```js
 await show`{N[Norm[(IdentityMatrix[2] + 1/5 ${saA}) . {0, 1}], 4], Norm[{0, 1}], Eigenvalues[${saA}], N[Max[Abs[Eigenvalues[IdentityMatrix[2] + 1/5 ${saA}]]], 4]}`
@@ -125,7 +125,7 @@ $$
 
 The step-size conditions say nothing about *speed*, and the popular choice $\alpha_n = 1/n$ can be very slow. Consider a single state and action with reward $0$ and $\hat Q_0 = 1$: the noiseless update is $\hat Q_n = (1 - \alpha_n(1 - \gamma))\hat Q_{n-1}$.{{< cite "evendar2003" >}}
 
-{{< marginnote >}}With $\alpha_n = 1/n$, $\hat Q_n = \prod_{i=1}^n(1 - (1 - \gamma)/i)$ in closed form, a ratio of Gamma functions.{{< /marginnote >}}
+{{< marginnote >}}With $\alpha_n = 1/n$, $\hat Q_n = \prod_{i=1}^n(1 - (1 - \gamma)/i)$ in closed form, with the Pochhammer symbol $(\gamma)_n = \Gamma(\gamma + n)/\Gamma(\gamma)$.{{< /marginnote >}}
 
 ```js
 const qLin = await show`Product[1 - (1 - \[Gamma])/i, {i, 1, n}]`
@@ -162,14 +162,14 @@ $$
 where $\Delta_t$ is the **temporal difference**: the error between the old prediction and a one-step-better one.{{< cite "sutton1988" >}}
 
 {{< theorem note="Convergence of TD(0)" label="thm:mf-td" >}}
-If the step sizes of every state satisfy {{< eqref "eq:mf-robbins-monro" >}}, then $\hat V_t \to V^\pi$ with probability one.
+If rewards are bounded, $\lvert r_t \rvert \le R_{\max}$, and the step sizes lie in $[0, 1]$ and satisfy {{< eqref "eq:mf-robbins-monro" >}} for every state, then $\hat V_t \to V^\pi$ with probability one.
 {{< /theorem >}}
 
 {{< proof >}}
-Write the update as $\hat V_{t+1}(s_t) = (1 - \alpha_t)\hat V_t(s_t) + \alpha_t\bigl((T^\pi\hat V_t)(s_t) + \omega_t\bigr)$ with $\omega_t = r_t + \gamma\hat V_t(s_{t+1}) - (T^\pi\hat V_t)(s_t)$, which has conditional mean zero and is bounded as long as $\hat V_t$ is (and the contraction keeps it so). $T^\pi$ is a $\gamma$-contraction ({{< xref "thm:disc-contraction" "full" >}}), so {{< xref "thm:mf-sa-contraction" "full" >}} applies.
+Write the update as $\hat V_{t+1}(s_t) = (1 - \alpha_t)\hat V_t(s_t) + \alpha_t\bigl((T^\pi\hat V_t)(s_t) + \omega_t\bigr)$ with $\omega_t = r_t + \gamma\hat V_t(s_{t+1}) - (T^\pi\hat V_t)(s_t)$, which has conditional mean zero. It is bounded: each update is a convex combination of $\hat V_t(s_t)$ and $r_t + \gamma\hat V_t(s_{t+1})$, so by induction $\lVert\hat V_t\rVert_\infty \le \max(\lVert\hat V_0\rVert_\infty, R_{\max}/(1 - \gamma))$, and $\lvert\omega_t\rvert$ is at most twice that bound plus $R_{\max}$. $T^\pi$ is a $\gamma$-contraction ({{< xref "thm:disc-contraction" "full" >}}), so {{< xref "thm:mf-sa-contraction" "full" >}} applies.
 {{< /proof >}}
 
-What does TD(0) learn from a *fixed* batch of data? Store the transitions in a **replay buffer**{{< index "replay buffer" >}} and replay them, uniformly, until convergence. At the limit the expected temporal difference is zero at every state, $\hat V(s) = \hat r(s) + \gamma\sum_{s'}\hat p(s' \mid s)\hat V(s')$: batch TD(0) computes the value of the policy in the **maximum-likelihood model** of the data — the certainty-equivalence estimate of {{< xref "ch:mb" "full" >}}, without ever building the model. Monte Carlo, in contrast, fits a separate model to the reduced sample of each state, and so ignores what the other states' data say. In the example below, from Sutton and Barto, eight episodes are observed: $A \to B$ (reward $0$) $\to$ end (reward $0$) once, $B \to$ end with reward $0$ once and with reward $1$ six times. Monte Carlo estimates $V(A) = 0$ from the single episode through $A$; TD(0), which uses that $A$ always leads to $B$, estimates $V(A) = \hat V(B) = 3/4$.
+What does TD(0) learn from a *fixed* batch of data? Store the transitions in a **replay buffer**{{< index "replay buffer" >}} and replay them, uniformly, until convergence. At the limit the expected temporal difference is zero at every state in the buffer, $\hat V(s) = \hat r(s) + \gamma\sum_{s'}\hat p(s' \mid s)\hat V(s')$: batch TD(0) computes the value in the **maximum-likelihood chain** of the data (the maximum-likelihood MDP, when $\pi$ is deterministic) — the certainty-equivalence estimate of {{< xref "ch:mb" "full" >}}, without ever building the model. Monte Carlo, in contrast, fits a separate model to the reduced sample of each state, and so ignores what the other states' data say. In the example below, from Sutton and Barto (undiscounted, $\gamma = 1$), eight episodes are observed: $A \to B$ (reward $0$) $\to$ end (reward $0$) once, $B \to$ end with reward $0$ once and with reward $1$ six times. Monte Carlo estimates $\hat V(A) = 0$ from the single episode through $A$; TD(0), which uses that $A$ always leads to $B$, estimates $\hat V(A) = \hat V(B) = 3/4$.
 
 {{< marginnote >}}The fixed point of batch TD(0) on the eight episodes: the expected temporal difference at $A$ and at $B$, over the transitions stored for each state, set to zero.{{< /marginnote >}}
 
@@ -181,7 +181,7 @@ $$
 \left\{\left\{\text{vA}\to \frac{3}{4},\text{vB}\to \frac{3}{4}\right\}\right\}
 $$
 
-When some states are rarely visited, the difference is a matter of sample complexity: Monte Carlo needs many visits to *each* state, while TD needs many visits to the states that determine its value and only *some* data at the rare state, to know where it leads.
+When some states are rarely visited, the difference is a matter of sample complexity: Monte Carlo needs many visits to *each* state, while TD needs many visits to the states that determine its value and only *some* data at the rare state, to know where it leads — provided the rare state's own reward and transition have little variance, while the noise is downstream.
 
 ### Q-Learning {#sec:mf-q}
 
@@ -192,24 +192,24 @@ $$
 $$
 
 {{< theorem note="Convergence of Q-Learning" label="thm:mf-q" >}}
-If every pair is updated infinitely often with step sizes satisfying {{< eqref "eq:mf-robbins-monro" >}}, then $\hat Q_t \to Q^*$ with probability one.
+If rewards are bounded and every pair is updated infinitely often with step sizes in $[0, 1]$ satisfying {{< eqref "eq:mf-robbins-monro" >}}, then $\hat Q_t \to Q^*$ with probability one.
 {{< /theorem >}}
 
 {{< proof >}}
-The operator $(Hq)(s, a) = r(s, a) + \gamma\sum_{s'}p(s' \mid s, a)\max_{a'}q(s', a')$ has $Q^*$ as fixed point and is a $\gamma$-contraction in the max norm, because a maximum is 1-Lipschitz ({{< xref "thm:disc-contraction" "full" >}}). The sampled target $r_t + \gamma\max_{a'}\hat Q_t(s_{t+1}, a')$ equals $(H\hat Q_t)(s_t, a_t)$ plus zero-mean bounded noise, so {{< xref "thm:mf-sa-contraction" "full" >}} applies.
+The operator $(Hq)(s, a) = r(s, a) + \gamma\sum_{s'}p(s' \mid s, a)\max_{a'}q(s', a')$ has $Q^*$ as fixed point and is a $\gamma$-contraction in the max norm, because a maximum is 1-Lipschitz ({{< xref "thm:disc-contraction" "full" >}}). The sampled target $r_t + \gamma\max_{a'}\hat Q_t(s_{t+1}, a')$ equals $(H\hat Q_t)(s_t, a_t)$ plus zero-mean noise, bounded because $\hat Q_t$ stays bounded by the same convex-combination argument as for TD(0), so {{< xref "thm:mf-sa-contraction" "full" >}} applies.
 {{< /proof >}}
 
-Because it is off-policy, Q-learning can learn from any stored transition: a replay buffer can hold all past experience and each transition can be reused many times, which is the basis of the deep Q-network of {{< xref "ch:vfa" "full" >}}. In episodic problems the target is $r_t$ when $s_{t+1}$ is terminal, the value of the goal being zero.
+Because it is off-policy, Q-learning can learn from any stored transition: a replay buffer can hold all past experience and each transition can be reused many times, which is the basis of the deep Q-network of {{< xref "ch:vfa" "full" >}}. In undiscounted episodic problems ($\gamma = 1$) the target is $r_t$ when $s_{t+1}$ is terminal, the value of the goal being zero, and convergence requires that every policy terminates.
 
 ### SARSA {#sec:mf-sarsa}
 
 An on-policy agent must also decide how to act. **SARSA**{{< index "SARSA" >}} learns the values of the policy it follows, from the quintuple $(s_t, a_t, r_t, s_{t+1}, a_{t+1})$:{{< cite "rummery1994" >}}
 
 $$
-\hat Q_{t+1}(s_t, a_t) = \hat Q_t(s_t, a_t) + \alpha_t\bigl[r_t + \gamma\hat Q_t(s_{t+1}, a_{t+1}) - \hat Q_t(s_t, a_t)\bigr], \qquad a_{t+1} \sim \pi(\cdot \mid s_{t+1}; \hat Q_t). \label{eq:mf-sarsa}
+\hat Q_{t+1}(s_t, a_t) = \hat Q_t(s_t, a_t) + \alpha_t(s_t, a_t)\bigl[r_t + \gamma\hat Q_t(s_{t+1}, a_{t+1}) - \hat Q_t(s_t, a_t)\bigr], \qquad a_{t+1} \sim \pi(\cdot \mid s_{t+1}; \hat Q_t). \label{eq:mf-sarsa}
 $$
 
-Acting greedily is dangerous: with a single state, two Bernoulli actions of means $1/3$ and $3/4$ and initial estimates $0.01$ and $0$, the greedy agent plays the first action, sees its estimate stay positive, and never tries the second. Exploration must be built in — $\varepsilon$-greedy, or **softmax** $\pi(a \mid s) \propto e^{\beta Q(s, a)}$ with an inverse temperature $\beta$ that grows slowly. With a fixed $\varepsilon$, SARSA converges to the fixed point $Q^{*,\varepsilon}$ of the operator
+Acting greedily is dangerous: with a single state, two Bernoulli actions of means $1/3$ and $3/4$ and initial estimates $0.01$ and $0$, the greedy agent plays the first action, sees its estimate stay positive, and never tries the second. Exploration must be built in — $\varepsilon$-greedy, or **softmax** $\pi(a \mid s) \propto e^{\beta Q(s, a)}$ with an inverse temperature $\beta$ that grows slowly. With a fixed $\varepsilon$, bounded rewards, every pair visited infinitely often and step sizes as in {{< eqref "eq:mf-robbins-monro" >}}, SARSA converges to the fixed point $Q^{*,\varepsilon}$ of the operator
 
 $$
 (T^{*,\varepsilon}q)(s, a) = r(s, a) + \gamma\,\mathbb{E}_{s'}\Bigl[(1 - \varepsilon)\max_{a'}q(s', a') + \frac{\varepsilon}{\lvert\mathcal{A}\rvert}\sum_{b}q(s', b)\Bigr],
@@ -226,15 +226,15 @@ $$
 {{< /theorem >}}
 
 {{< proof >}}
-*The fixed points.* $T^{*,\varepsilon}q \le T^*q$ because an average is at most a maximum, so $Q^{*,\varepsilon} \le Q^*$. With $\Delta = \lVert Q^* - Q^{*,\varepsilon}\rVert$, and $Q^{*,\varepsilon}$ taking values in $[0, V_{\max}]$,
+*The fixed points.* $T^{*,\varepsilon}q \le T^*q$ because an average is at most a maximum, so $Q^{*,\varepsilon} \le Q^*$. With $\Delta = \lVert Q^* - Q^{*,\varepsilon}\rVert_\infty$, and $Q^{*,\varepsilon}$ taking values in $[0, V_{\max}]$,
 $Q^* - Q^{*,\varepsilon} = \gamma\,\mathbb{E}_{s'}\bigl[\max Q^* - \max Q^{*,\varepsilon} + \varepsilon(\max Q^{*,\varepsilon} - \operatorname{avg}Q^{*,\varepsilon})\bigr] \le \gamma\Delta + \gamma\varepsilon V_{\max}$, so $\Delta \le \varepsilon\gamma V_{\max}/(1 - \gamma)$.
 
-*The greedy policy.* If $\lVert Q - Q^* \rVert \le \Delta$ and $\pi$ is greedy for $Q$, then $Q^*(s, \pi(s)) \ge Q^*(s, a^*) - 2\Delta$, that is $T^\pi V^* \ge V^* - 2\Delta$, and iterating, $V^\pi \ge V^* - 2\Delta/(1 - \gamma)$.
+*The greedy policy.* If $\lVert Q - Q^* \rVert_\infty \le \Delta$ and $\pi$ is greedy for $Q$, then $Q^*(s, \pi(s)) \ge Q^*(s, a^*) - 2\Delta$, that is $T^\pi V^* \ge V^* - 2\Delta$, and iterating, $V^\pi \ge V^* - 2\Delta/(1 - \gamma)$.
 
 *The exploration.* Let $\pi_\varepsilon$ play $\pi$ with probability $1 - \varepsilon$ and something else otherwise. Couple the two policies so that they act identically until $\pi_\varepsilon$ first deviates; the actions at times $0, \dots, t$ all agree with probability $(1 - \varepsilon)^{t+1}$, and only after a deviation can the rewards differ, by at most $R_{\max}$ each. Hence $\lvert V^{\pi_\varepsilon} - V^\pi\rvert \le R_{\max}\sum_t\gamma^t\bigl(1 - (1 - \varepsilon)^{t+1}\bigr) = \frac{\varepsilon R_{\max}}{(1 - \gamma)(1 - \gamma(1 - \varepsilon))}$. Adding the three bounds proves the theorem.
 {{< /proof >}}
 
-The bound is linear in $\varepsilon$, so a small fixed exploration rate costs little; with $\varepsilon_n \to 0$ slowly enough that every action is still tried infinitely often ("greedy in the limit with infinite exploration"), SARSA converges to $Q^*$ itself.{{< cite "singh2000" >}}{{< sidenote >}}The source's perturbation bound has $\varepsilon\gamma R_{\max}$ in the numerator, which vanishes at $\gamma = 0$, where the immediate reward alone already differs by up to $\varepsilon R_{\max}$: its proof uses $(1 - \varepsilon)^t$ for the probability of agreeing up to time $t$, which should be $(1 - \varepsilon)^{t+1}$, since the action at time $t$ must also agree. Its bound on the fixed points estimates $Q^{*,\varepsilon} - Q^*$, which is never positive, instead of $Q^* - Q^{*,\varepsilon}$.{{< /sidenote >}}
+The bound is linear in $\varepsilon$, so a small fixed exploration rate costs little; with $\varepsilon_n \to 0$ slowly enough that every state–action pair is still visited infinitely often ("greedy in the limit with infinite exploration"), SARSA converges to $Q^*$ itself.{{< cite "singh2000" >}}{{< sidenote >}}The source's perturbation bound has $\varepsilon\gamma R_{\max}$ in the numerator, which vanishes at $\gamma = 0$, where the immediate reward alone already differs by up to $\varepsilon R_{\max}$: its proof uses $(1 - \varepsilon)^t$ for the probability of agreeing up to time $t$, which should be $(1 - \varepsilon)^{t+1}$, since the action at time $t$ must also agree. Its bound on the fixed points estimates $Q^{*,\varepsilon} - Q^*$, which is never positive, instead of $Q^* - Q^{*,\varepsilon}$.{{< /sidenote >}}
 
 {{< marginnote >}}The coupling sum $\sum_t\gamma^t(1 - (1 - \varepsilon)^{t+1})$ in closed form, minus $\varepsilon/((1 - \gamma)(1 - \gamma(1 - \varepsilon)))$: zero.{{< /marginnote >}}
 
@@ -249,20 +249,20 @@ $$
 
 ## Multi-Step Methods {#sec:mf-multistep}
 
-TD(0) looks one step ahead and Monte Carlo to the end. In between, the **$n$-step return** $R^{(n)}_t = \sum_{i<n}\gamma^i r_{t+i} + \gamma^n\hat V(s_{t+n})$ corresponds to the operator $(T^\pi)^n$, a $\gamma^n$-contraction, and its error telescopes into one-step temporal differences, $R^{(n)}_t - \hat V(s_t) = \sum_{i<n}\gamma^i\Delta_{t+i}$ (for a fixed $\hat V$). **TD($\lambda$)**{{< index "TD(lambda)" >}} averages all of them with weights $(1 - \lambda)\lambda^{n-1}$:
+TD(0) looks one step ahead and Monte Carlo to the end. Let $\lambda \in [0, 1)$. In between, the **$n$-step return** $R^{(n)}_t = \sum_{i<n}\gamma^i r_{t+i} + \gamma^n\hat V(s_{t+n})$ corresponds to the operator $(T^\pi)^n$, a $\gamma^n$-contraction, and its error telescopes into one-step temporal differences, $R^{(n)}_t - \hat V(s_t) = \sum_{i<n}\gamma^i\Delta_{t+i}$ (for a fixed $\hat V$). **TD($\lambda$)**{{< index "TD(lambda)" >}} averages all of them with weights $(1 - \lambda)\lambda^{n-1}$:
 
 $$
 \hat V(s_t) \leftarrow \hat V(s_t) + \alpha\Bigl[(1 - \lambda)\sum_{n \ge 1}\lambda^{n-1}R^{(n)}_t - \hat V(s_t)\Bigr] = \hat V(s_t) + \alpha\sum_{k \ge t}(\gamma\lambda)^{k-t}\Delta_k. \label{eq:mf-td-lambda-forward}
 $$
 
-The parameter $\lambda$ belongs to the algorithm, not to the problem: $\lambda = 0$ is TD(0), $\lambda = 1$ is Monte Carlo, and intermediate values usually learn fastest. This **forward view** needs the future. The **backward view** distributes each temporal difference, as it arrives, to all past visits through an **eligibility trace**{{< index "eligibility trace" >}}:
+The parameter $\lambda$ belongs to the algorithm, not to the problem: $\lambda = 0$ is TD(0), the limit $\lambda \to 1$ is every-visit Monte Carlo on finite episodes, and intermediate values usually learn fastest. This **forward view** needs the future. The **backward view** distributes each temporal difference, as it arrives, to all past visits through an **eligibility trace**{{< index "eligibility trace" >}}:
 
 $$
-e_t(s) = \gamma\lambda\,e_{t-1}(s) + \mathbb{1}[s = s_t], \qquad \hat V(s) \leftarrow \hat V(s) + \alpha\,e_t(s)\,\Delta_t \quad \text{for all } s. \label{eq:mf-traces}
+e_t(s) = \gamma\lambda\,e_{t-1}(s) + \mathbb{1}[s = s_t], \quad e_{-1}(s) = 0, \qquad \hat V(s) \leftarrow \hat V(s) + \alpha\,e_t(s)\,\Delta_t \quad \text{for all } s. \label{eq:mf-traces}
 $$
 
 {{< theorem note="Forward and Backward Views" label="thm:mf-forward-backward" >}}
-With $\hat V$ held fixed during an episode (offline updating), the total backward update of each state equals its total forward update: $\sum_t \alpha\,e_t(s)\Delta_t = \sum_t \alpha\,\mathbb{1}[s_t = s]\sum_{k \ge t}(\gamma\lambda)^{k-t}\Delta_k$.
+With $\hat V$ and a constant step size $\alpha$ held fixed during an episode (offline updating), the total backward update of each state equals its total forward update: $\sum_t \alpha\,e_t(s)\Delta_t = \sum_t \alpha\,\mathbb{1}[s_t = s]\sum_{k \ge t}(\gamma\lambda)^{k-t}\Delta_k$.
 {{< /theorem >}}
 
 {{< proof >}}
@@ -271,10 +271,10 @@ Substitute $e_k(s) = \sum_{t \le k}(\gamma\lambda)^{k-t}\mathbb{1}[s_t = s]$ and
 
 When $\hat V$ changes within the episode the two views differ slightly; *true online* TD($\lambda$) modifies the trace so that the backward view reproduces an online forward view exactly.{{< cite "vanseijen2016" >}} SARSA($\lambda$) applies the same traces to state–action pairs.
 
-{{< marginnote >}}The forward and backward views on a symbolic four-step episode through states $s_1, s_2, s_1, s_3$, with symbolic rewards, values and step $\alpha$: for state $s_1$, the total forward update (from the visits at times $0$ and $2$) minus the total backward update (traces times temporal differences) expands to zero.{{< /marginnote >}}
+{{< marginnote >}}The two views computed from their definitions on a symbolic four-step episode through states $s_1, s_2, s_1, s_3$ and then the terminal state, with symbolic rewards, values, $\gamma$, $\lambda$ and $\alpha$: the forward update of $s_1$ from the $\lambda$-returns at its visits at times $0$ and $2$ (the $n$-step returns, cut at the end of the episode), minus the backward update from the traces of {{< eqref "eq:mf-traces" >}} built by a fold: zero.{{< /marginnote >}}
 
 ```js
-await show`With[{st = {1, 2, 1, 3, 4}, rw = Table[Subscript[r, k], {k, 0, 3}], v = Function[x, If[x == 4, 0, Subscript[V, x]]]}, With[{d = Table[rw[[k + 1]] + \[Gamma] v[st[[k + 2]]] - v[st[[k + 1]]], {k, 0, 3}]}, Expand[Sum[If[st[[t + 1]] == 1, Sum[(\[Gamma] \[Lambda])^(k - t) d[[k + 1]], {k, t, 3}], 0], {t, 0, 3}] - Sum[Sum[(\[Gamma] \[Lambda])^(k - t) If[st[[t + 1]] == 1, 1, 0], {t, 0, k}] d[[k + 1]], {k, 0, 3}]]]]`
+await show`With[{st = {1, 2, 1, 3, 4}, rw = Table[Subscript[r, k], {k, 0, 3}], v = Function[x, If[x == 4, 0, Subscript[V, x]]]}, With[{R = Function[{t, n}, Sum[\[Gamma]^i rw[[t + i + 1]], {i, 0, n - 1}] + \[Gamma]^n v[st[[t + n + 1]]]], G = Function[t, Sum[\[Gamma]^(i - t) rw[[i + 1]], {i, t, 3}]], d = Table[rw[[k + 1]] + \[Gamma] v[st[[k + 2]]] - v[st[[k + 1]]], {k, 0, 3}]}, With[{Rl = Function[t, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) R[t, n], {n, 1, 3 - t}] + \[Lambda]^(3 - t) G[t]], e = Rest[FoldList[Function[{e, k}, \[Gamma] \[Lambda] e + If[st[[k + 1]] == 1, 1, 0]], 0, Range[0, 3]]]}, Expand[\[Alpha] Sum[If[st[[t + 1]] == 1, Rl[t] - v[st[[t + 1]]], 0], {t, 0, 3}] - \[Alpha] e . d]]]]`
 ```
 
 $$
@@ -291,9 +291,9 @@ G^{\pi/\pi_b} = \Bigl(\prod_{t=1}^T\rho_t\Bigr)\sum_{t=1}^T r_t \quad\text{(Mont
 \rho_t\bigl(r_t + \gamma\hat V(s_{t+1})\bigr) \quad\text{(TD)}. \label{eq:mf-is}
 $$
 
-Both are unbiased, but the variance of a product of $T$ ratios can grow exponentially in $T$. If $\pi_b$ picks one of two actions uniformly and $\pi$ always picks the first, the trajectory weight is $2^T$ with probability $2^{-T}$ and $0$ otherwise: Monte Carlo needs about $2^T$ episodes to see one useful trajectory, while the per-step correction uses every step on which the actions agree.
+They require **coverage**: $\pi_b(a \mid s) > 0$ whenever $\pi(a \mid s) > 0$. The Monte Carlo weight gives an unbiased estimate of $V^\pi(s_1)$ (here undiscounted, over a horizon $T$); the TD target is unbiased for $(T^\pi\hat V)(s_t)$ and is used as $\hat V(s_t) \leftarrow \hat V(s_t) + \alpha\rho_t\Delta_t$. But the variance of a product of $T$ ratios can grow exponentially in $T$. If $\pi_b$ picks one of two actions uniformly and $\pi$ always picks the first, the trajectory weight is $2^T$ with probability $2^{-T}$ and $0$ otherwise: Monte Carlo needs about $2^T$ episodes to see one useful trajectory, while the per-step correction uses every step on which the actions agree.
 
-{{< marginnote >}}The second moment of the Monte Carlo trajectory weight $\prod_t\rho_t$ for this pair of policies: $\mathbb{E}[\prod\rho_t^2] = \prod_t\mathbb{E}[\rho_t^2] = 2^T$, for $T = 1, \dots, 10$, while its mean is always one.{{< /marginnote >}}
+{{< marginnote >}}The second moment of the Monte Carlo trajectory weight $\prod_t\rho_t$ for this pair of policies: $\mathbb{E}[\prod\rho_t^2] = \prod_t\mathbb{E}[\rho_t^2] = 2^T$, for $T = 1, 2, 5, 10$, while its mean is always one.{{< /marginnote >}}
 
 ```js
 await show`Table[{Product[Sum[1/2 (If[a == 1, 1, 0]/(1/2))^2, {a, 2}], {t, T}], Product[Sum[1/2 If[a == 1, 1, 0]/(1/2), {a, 2}], {t, T}]}, {T, {1, 2, 5, 10}}]`
@@ -313,9 +313,9 @@ $$
 
 ## Beyond the Book {#sec:mf-beyond}
 
-**How many samples does Q-learning need?** With a generative model and rescaled linear step sizes, Li, Cai, Chen, Wei and Chi showed that Q-learning needs $\tilde\Theta\bigl(\frac{\lvert\mathcal{S}\rvert\lvert\mathcal{A}\rvert}{(1 - \gamma)^4\varepsilon^2}\bigr)$ samples to learn $Q^*$ to accuracy $\varepsilon$ — tight, and a factor $1/(1 - \gamma)$ worse than the minimax rate of {{< xref "sec:mb-avi" "full" >}} as soon as there are two actions, because the maximum in the target over-estimates when estimates are noisy.{{< cite "li2024" >}} Variance reduction, which recenters the targets on a reference function estimated from a larger batch, recovers the minimax rate.{{< cite "wainwright2019" >}} The over-estimation bias also hurts in practice, and *double Q-learning*, which selects the maximizing action with one estimate and evaluates it with another, removes it.{{< cite "vanhasselt2010" >}}
+**How many samples does Q-learning need?** With a generative model and rescaled linear step sizes, Li, Cai, Chen, Wei and Chi showed that Q-learning needs $\tilde\Theta\bigl(\frac{\lvert\mathcal{S}\rvert\lvert\mathcal{A}\rvert}{(1 - \gamma)^4\varepsilon^2}\bigr)$ samples to learn $Q^*$ to accuracy $\varepsilon \le 1$, with rewards in $[0, 1]$ — tight, and a factor $1/(1 - \gamma)$ worse than the minimax rate of {{< xref "sec:mb-avi" "full" >}} as soon as there are two actions, because the maximum in the target over-estimates when estimates are noisy.{{< cite "li2024" >}} Variance reduction, which recenters the targets on a reference function estimated from a larger batch, recovers the minimax rate.{{< cite "wainwright2019" >}} The over-estimation bias also hurts in practice, and *double Q-learning*, which selects the maximizing action with one estimate and evaluates it with another, eliminates it, at the cost of a slight under-estimation.{{< cite "vanhasselt2010" >}}
 
-**Finite-time analyses.** The asymptotic theorems of {{< xref "sec:mf-sa" "full" >}} say nothing about rates. Modern analyses give non-asymptotic bounds for TD and Q-learning with Markovian samples, in which the mixing time of {{< xref "sec:mc-mixing" "full" >}} discounts the effective number of samples.{{< cite "bhandari2021,srikant2019" >}}
+**Finite-time analyses.** The asymptotic theorems of {{< xref "sec:mf-sa" "full" >}} say nothing about rates. Modern analyses give non-asymptotic bounds for TD learning and linear stochastic approximation with Markovian samples, in which the mixing time of {{< xref "sec:mc-mixing" "full" >}} discounts the effective number of samples,{{< cite "bhandari2021,srikant2019" >}} and for asynchronous Q-learning along a single trajectory.{{< cite "qu2020" >}}
 
 ## Exercises {#sec:mf-exercises}
 
@@ -324,7 +324,7 @@ In the geometric chain of {{< xref "sec:mf-mc" "full" >}}, show that the every-v
 {{< /thm >}}
 
 {{< details summary="Solution" >}}
-An episode of length $\tau$ visits $s_1$ $\tau$ times with returns $\tau, \tau - 1, \dots, 1$, whose average is $(\tau + 1)/2$, with expectation $(\mathbb{E}\tau + 1)/2 = (1/p + 1)/2$. Pooling $N$ episodes gives $\sum_i\tau_i(\tau_i + 1)/2 \big/ \sum_i\tau_i$, which converges to $\mathbb{E}[\tau(\tau + 1)/2]/\mathbb{E}[\tau] = 1/p$ by the law of large numbers.
+An episode of length $\tau$ visits $s_1$ $\tau$ times with returns $\tau, \tau - 1, \dots, 1$, whose average is $(\tau + 1)/2$, with expectation $(\mathbb{E}\tau + 1)/2 = (1/p + 1)/2$. Pooling $N$ episodes gives $\sum_i\tau_i(\tau_i + 1)/2 \big/ \sum_i\tau_i$, which converges almost surely to $\mathbb{E}[\tau(\tau + 1)/2]/\mathbb{E}[\tau] = 1/p$ by the law of large numbers (and in expectation, by uniform integrability).
 
 {{< marginnote >}}With $\Pr(\tau = k) = (1 - p)^{k-1}p$: the expectation of the single-episode estimate, and the pooled limit $\mathbb{E}[\tau(\tau + 1)/2]/\mathbb{E}[\tau]$.{{< /marginnote >}}
 
