@@ -19,6 +19,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Negli ultimi capitoli del Vangelo di Marco molti personaggi hanno un nome, ma alcuni uomini e donne compiono gesti importanti, se non decisivi, e restano senza nome: sono gli anonimi della Passione. In cinque incontri fra Giulio Michelini li segue uno per uno, mostrando come l’anonimia inviti il lettore a immedesimarsi in loro. La donna che a Betania spezza il vaso di alabastro e unge Gesù, con il coraggio di Ester e la gratuità della vedova povera, compie «*un’azione buona*» che anticipa la sepoltura; l’uomo con la brocca d’acqua e il padrone di casa che offre la sala al piano superiore, letti in chiave profetica, danno alla cena pasquale un contributo umile ma indispensabile; il giovane che «*continuava a seguire*» Gesù e fugge nudo lasciando il lenzuolo diventa icona della paura e della «*nudità necessaria*» del discepolo, e dei giovani che fuggono dai loro Getsemani; la giovane serva del sommo sacerdote, l’unica anonima che prende la parola, mette Pietro davanti alla verità come in una correzione fraterna che ferisce ma guarisce; l’uomo che corre a inzuppare di aceto una spugna, gesto ostile o premuroso secondo il manzoniano «*guazzabuglio del cuore umano*», conduce infine al più grande degli anonimi, Dio stesso, che tace il suo nome ma si rende presente anche nelle tenebre.
 {{< /abstract >}}

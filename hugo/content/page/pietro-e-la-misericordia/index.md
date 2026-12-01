@@ -18,6 +18,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Nella festa di san Pietro, Franco Nembrini propone tre suggestioni su come la *Divina Commedia* guarda a Pietro e al papato. Nel canto XI del *Paradiso*, letto nei giorni delle dimissioni di Benedetto XVI, la provvidenza dà alla Chiesa «*due principi*», l’uno «*tutto serafico in ardore*» e l’altro splendore «*di cherubica luce*»: una profezia in cui Nembrini riconosce Francesco e Benedetto, e con Giovanni Paolo II tre papi che corrispondono alle virtù teologali, segno di una Chiesa una anche nel tempo. Poi Dante, che pure aveva mille ragioni per odiare Bonifacio VIII, nello schiaffo di Anagni vede Cristo stesso di nuovo deriso: è la fedeltà al vero di chi sa che il padre resta padre, fondamento di una misericordia che parte dal bene e non dal male, ben diversa dal perdono che aspetta il giorno della vendetta, e della quale ha bisogno una generazione di figli che chiede solo di essere guardata. Infine l’esame sulla fede del canto XXIV: alle domande di Pietro Dante risponde che la prova delle prove non sono i miracoli né la sola Parola, ma la Chiesa stessa, il popolo nato da un povero pescatore, di cui Pietro è garante.
 

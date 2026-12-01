@@ -20,6 +20,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 > {{< marginnote >}}[Rm 4,18](/book/bibbia-di-gerusalemme/nuovo-testamento/romani-4#rom-4-18){{< /marginnote >}}*Egli ebbe fede sperando contro ogni speranza e così divenne padre di molti popoli, come gli era stato detto: Così sarà la tua discendenza.*
 
 {{< abstract >}}

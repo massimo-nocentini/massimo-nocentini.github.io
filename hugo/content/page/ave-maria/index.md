@@ -20,6 +20,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Nella Novena dell’Immacolata del 2021 alla Porziuncola, fra Paolo Guerrini prende come titolo il saluto dell’angelo, «*Ave Maria…*», con i puntini di sospensione: da quel dialogo, come da un sasso lanciato nello stagno della storia, partono onde che arrivano fino a noi. In queste otto serate segue quelle onde nei Vangeli: l’Annunciazione, in cui Dio entra nella quotidianità e rende ogni istante gravido di futuro; la Visitazione e il *Magnificat*, abbraccio tra Antico e Nuovo Testamento e canto di una speranza che capovolge la storia; Giuseppe, l’uomo giusto che sceglie la voce di Dio invece della paura; i Magi, pellegrini dell’assoluto che trovano il tutto nella briciola di un bambino; il ritrovamento di Gesù nel tempio, dove Maria custodisce nel cuore ciò che ancora non comprende; le nozze di Cana, dove Maria, attenta a ciò che manca, non si rassegna quando il vino viene meno e ci lascia il suo testamento: «*qualunque cosa vi dica, fatela*»; e il Calvario, un’altra annunciazione, dove Gesù chiama la madre a trasformare il dolore in una nuova maternità e la consegna a noi come testamento. L’ultima sera è una lettera a Maria, che ripercorre la sua presenza nel Vangelo fino alla Pentecoste e alla donna vestita di sole dell’Apocalisse.
 {{< /abstract >}}

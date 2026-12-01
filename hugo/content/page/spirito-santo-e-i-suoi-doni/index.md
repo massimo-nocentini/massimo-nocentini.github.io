@@ -18,6 +18,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Due meditazioni di mons. Angelo Comastri sullo Spirito Santo. Nella prima, per dire chi è lo Spirito Santo, segue la via della Bibbia, quella del paragone: lo Spirito è come il vento, libero e attirato dall’umiltà; come il fuoco, che illumina, plasma i santi e porta la gioia; come l’acqua, preziosa, umile e casta; come la colomba, simbolo dell’amore, perché lo Spirito è il donarsi stesso di Dio, «*il bacio di Dio*». Chiude con l’ultimo giorno di Benedetta Bianchi Porro e la leggenda di Tagore del chicco d’oro: è nostro non ciò che teniamo, ma ciò che doniamo. Nella seconda, a partire dalla premessa che i doni degli uomini modificano l’avere e quelli di Dio l’essere, percorre uno per uno i sette doni dello Spirito Santo — sapienza, intelletto, consiglio, fortezza, scienza, pietà e timor di Dio — con i santi e i testimoni che li hanno vissuti, e conclude con la preghiera degli ammalati a Loreto: «*Mamma, dolce speranza, cresca la nostra fede*».
 {{< /abstract >}}

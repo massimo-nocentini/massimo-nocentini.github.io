@@ -16,6 +16,7 @@ tufte:
     paper: "a4"
 ---
 
+<!--more-->
 {{< abstract >}}
 Al seminario di formazione della Penitenzieria Apostolica dell’ottobre 2022, don Fabio Rosini apre le Scritture sul ministero del perdono. Nella guarigione del paralitico di Cafàrnao, calato dal tetto davanti a Gesù, l’urgenza che il Signore vede è il perdono dei peccati: la guarigione ne è soltanto il segno, perché la salvezza conta più della salute, in un’epoca ossessionata dal benessere e mai così sola, che teme i malati più dei sani. Gli scribi hanno ragione: solo Dio, che crea, può ricreare e togliere dal cuore il peso di una colpa, cosa che nessuna psicodinamica sa fare. Ma con Cristo questo potere è sceso sulla terra, e con il soffio del Risorto, lo stesso della creazione, è affidato ai discepoli non come arbitrio ma come responsabilità: se non portano il perdono i cristiani, nessun altro lo farà, e «*sbattere contro un battezzato vuol dire sbattere contro la misericordia*». Al sacramento della riconciliazione, tergicristallo dell’anima contro la viscosità del vizio, non porta il rimprovero ma la testimonianza di chi è stato perdonato: è il bene che converte, come mostrarono le file ai confessionali alla morte di Giovanni Paolo II. L’intervento si può riascoltare in video.{{< sidenote >}}<https://www.youtube.com/watch?v=LDP3PSmtJAM>{{< /sidenote >}}
 {{< /abstract >}}
