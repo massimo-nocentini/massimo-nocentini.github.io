@@ -6,7 +6,7 @@ weight: 20
 label: "ch:notation"
 ---
 
-{{< newthought "The notation follows the source" />}} where it is standard, with a few changes for consistency across chapters.{{< cite "mannor2025" >}} Value functions and rewards are column vectors indexed by states, distributions are row vectors, and matrices are bold capitals. Inequalities between vectors hold componentwise, $\lVert v \rVert_\infty = \max_s\lvert v(s)\rvert$ is the max norm (written $\lVert v \rVert$ when no other norm is in sight), and $\mathbb{1}[\cdot]$ is an indicator.
+{{< newthought "The notation follows the source" />}} where it is standard, with a few changes for consistency across chapters.{{< cite "mannor2025" >}} Value functions and rewards are column vectors indexed by states, and matrices are bold capitals. Distributions are row vectors, as in $\mu\mathbf{P} = \mu$, except in the linear programs of {{< xref "ch:lp" "full" >}}, where they are column vectors like the other variables and are transposed explicitly, as in $\mu^\top V$. Inequalities between vectors hold componentwise, $\lVert v \rVert_\infty = \max_s\lvert v(s)\rvert$ is the max norm (written $\lVert v \rVert$ when no other norm is in sight), and $\mathbb{1}[\cdot]$ is an indicator.
 
 ## Decision Processes {#sec:notation-mdp}
 
@@ -24,7 +24,7 @@ label: "ch:notation"
 | $A^\pi(s, a)$ | advantage $Q^\pi(s, a) - V^\pi(s)$ |
 | $T^\pi$, $T^*$ | Bellman operators of a policy and of optimality |
 | $\rho^\pi_t(s, a)$, $x^\pi(s, a)$, $d^\pi(s)$ | occupancy measures: at time $t$, discounted, and visitation frequencies |
-| $\mu$ | initial distribution (or state weights in the linear programs) |
+| $p_0$, $\mu$ | initial distribution ($p_0$ for Markov chains and finite horizons; $\mu$ also for state weights in the linear programs) |
 
 ## Markov Chains {#sec:notation-mc}
 
@@ -32,7 +32,7 @@ label: "ch:notation"
 |---|---|
 | $\mathbf{P} = (p_{ij})$, $p^{(m)}_{ij}$ | transition matrix; $m$-step transition probabilities |
 | $T_i$, $\Pr_i$, $\mathbb{E}_i$ | return time to $i$; probability and expectation from $X_0 = i$ |
-| $\mu$ (row vector) | stationary distribution |
+| $\mu$ | stationary distribution |
 | $\lVert\cdot\rVert_{\mathrm{TV}}$, $\delta(\mathbf{A})$ | total-variation distance; Dobrushin coefficient |
 | $d(t)$, $t_{\mathrm{mix}}$ | distance to stationarity after $t$ steps; mixing time |
 
