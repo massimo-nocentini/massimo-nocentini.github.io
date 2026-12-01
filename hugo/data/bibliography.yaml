@@ -644,6 +644,17 @@ fearnhead2003online:
   doi: "10.1111/1467-9868.00421"
   url: "https://doi.org/10.1111/1467-9868.00421"
 
+fizpontiveros2019mint:
+  type: inproceedings
+  author: "Beltran Borja Fiz Pontiveros and Mathis Steichen and Radu State"
+  title: "Mint Centrality: A Centrality Measure for the Bitcoin Transaction Graph"
+  booktitle: "2019 IEEE International Conference on Blockchain and Cryptocurrency (ICBC)"
+  publisher: "IEEE"
+  year: "2019"
+  month: "may"
+  doi: "10.1109/BLOC.2019.8751401"
+  url: "https://doi.org/10.1109/BLOC.2019.8751401"
+
 flajolet2007hyperloglog:
   type: inproceedings
   author: "Philippe Flajolet and Éric Fusy and Olivier Gandouet and Frédéric Meunier"
@@ -691,6 +702,30 @@ gilbert1988sparse:
   year: "1988"
   doi: "10.1137/0909058"
   url: "https://doi.org/10.1137/0909058"
+
+greene2019beyond:
+  type: article
+  author: "Samuel M. Greene and Robert J. Webber and Jonathan Weare and Timothy C. Berkelbach"
+  title: "Beyond Walkers in Stochastic Quantum Chemistry: Reducing Error Using Fast Randomized Iteration"
+  journal: "Journal of Chemical Theory and Computation"
+  volume: "15"
+  number: "9"
+  pages: "4834–4850"
+  year: "2019"
+  doi: "10.1021/acs.jctc.9b00422"
+  url: "https://doi.org/10.1021/acs.jctc.9b00422"
+
+greene2022approximating:
+  type: article
+  author: "Samuel M. Greene and Robert J. Webber and Timothy C. Berkelbach and Jonathan Weare"
+  title: "Approximating Matrix Eigenvalues by Subspace Iteration with Repeated Random Sparsification"
+  journal: "SIAM Journal on Scientific Computing"
+  volume: "44"
+  number: "5"
+  pages: "A3067–A3097"
+  year: "2022"
+  doi: "10.1137/21M1422513"
+  url: "https://doi.org/10.1137/21M1422513"
 
 horvitz1952generalization:
   type: article
@@ -787,6 +822,30 @@ li2007nonlinear:
   year: "2007"
   url: "https://www.jmlr.org/papers/v8/li07b.html"
 
+li2022stratification:
+  type: article
+  author: "Yichao Li and Wenshuo Wang and Ke Deng and Jun S. Liu"
+  title: "Stratification and optimal resampling for sequential Monte Carlo"
+  journal: "Biometrika"
+  volume: "109"
+  number: "1"
+  pages: "181–194"
+  year: "2022"
+  doi: "10.1093/biomet/asab004"
+  url: "https://doi.org/10.1093/biomet/asab004"
+
+lim2017fast:
+  type: article
+  author: "Lek-Heng Lim and Jonathan Weare"
+  title: "Fast Randomized Iteration: Diffusion Monte Carlo through the Lens of Numerical Linear Algebra"
+  journal: "SIAM Review"
+  volume: "59"
+  number: "3"
+  pages: "547–587"
+  year: "2017"
+  doi: "10.1137/15M1040827"
+  url: "https://doi.org/10.1137/15M1040827"
+
 madow1949theory:
   type: article
   author: "William G. Madow"
@@ -846,6 +905,17 @@ nakamoto2008bitcoin:
   title: "Bitcoin: A Peer-to-Peer Electronic Cash System"
   year: "2008"
   url: "https://bitcoin.org/bitcoin.pdf"
+
+niederreiter1992random:
+  type: book
+  author: "Harald Niederreiter"
+  title: "Random Number Generation and Quasi-Monte Carlo Methods"
+  publisher: "Society for Industrial and Applied Mathematics"
+  series: "CBMS-NSF Regional Conference Series in Applied Mathematics"
+  volume: "63"
+  year: "1992"
+  doi: "10.1137/1.9781611970081"
+  url: "https://doi.org/10.1137/1.9781611970081"
 
 ohlsson1998sequential:
   type: article
@@ -913,6 +983,22 @@ thorup2013bottom:
   year: "2013"
   doi: "10.1145/2488608.2488655"
   url: "https://doi.org/10.1145/2488608.2488655"
+
+tironsakkul2019probing:
+  type: misc
+  author: "Tin Tironsakkul and Manuel Maarek and Andrea Eross and Mike Just"
+  title: "Probing the Mystery of Cryptocurrency Theft: An Investigation into Methods for Taint Analysis"
+  year: "2019"
+  note: "arXiv:1906.05754"
+  url: "https://arxiv.org/abs/1906.05754"
+
+weare2023randomly:
+  type: misc
+  author: "Jonathan Weare and Robert J. Webber"
+  title: "Randomly Sparsified Richardson Iteration: A Dimension-Independent Sparse Linear Solver"
+  year: "2023"
+  note: "arXiv:2309.17270"
+  url: "https://arxiv.org/abs/2309.17270"
 
 williams1991probability:
   type: book

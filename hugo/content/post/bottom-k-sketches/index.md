@@ -792,7 +792,10 @@ amount-weighted rule is the *haircut* taint policy of Möser, Böhme and Breuker
 which a transaction is devalued in proportion to the tainted value among its inputs,
 recursively; a colour carries the haircut taint of every coinbase at once. Anderson et
 al. argue for a first-in-first-out rule instead, after the precedent of Clayton's
-case.{{< cite "moser2014towards,anderson2018bitcoin" >}}{{< /sidenote >}} The records
+case. Tironsakkul et al. compare haircut, poison and first-in-first-out with
+last-in-first-out and "taint in, highest out" on two thefts; each policy carries one
+number of taint per source, not a distribution over
+origins.{{< cite "moser2014towards,anderson2018bitcoin,tironsakkul2019probing" >}}{{< /sidenote >}} The records
 come in file order and every input spends an earlier record, so the transactions form a
 DAG listed in topological order, and {{< eqref "eq:recurrence" >}} is evaluated in one
 pass. The repository's main binary does exactly that with `--weighted` (the loop in
@@ -1231,6 +1234,18 @@ literature at review time found no earlier statement, not that none exists.
   the interval property of systematic sampling that Cohen, Cormode and Duffield set
   beside structure-aware VarOpt.{{< cite "madow1949theory,chao1982general,cohen2011efficient,fearnhead2003online,cohen2011structure" >}}
   {{< xref "cor:bv" "full" >}} is summation by parts.
+- *Reducing afresh at every step.* Replacing every iterate of a linear iteration by an
+  unbiased sparse compression, drawn afresh at each step, is the *fast randomised
+  iteration* (FRI) of Lim and Weare. One of its compressions, their rule (45), keeps the
+  largest entries, selects the others by one systematic pass with a single uniform, and
+  preserves the total exactly: it is the reduction of {{< xref "def:varopt" "full" >}},
+  except that the lights are not laid out in block order. Greene et al. apply such
+  compressions after every matrix product, and the randomly sparsified Richardson
+  iteration of Weare and Webber does the same with pivotal sampling, which also
+  preserves the total.{{< cite "lim2017fast,greene2019beyond,greene2022approximating,weare2023randomly" >}}
+  What the post adds to them is the setting: a single pass of forward substitution over
+  a DAG, in which every unknown is a probability distribution that is kept and reduced
+  once.
 - *Unbiasedness and the error decomposition.* {{< xref "thm:dag" "full" >}} is the tower
   property. {{< xref "thm:decomp" "full" >}} and {{< xref "cor:orth" "full" >}} split
   the error into the noise of each reduction, as the error of a particle filter is split
@@ -1239,14 +1254,24 @@ literature at review time found no earlier statement, not that none exists.
   $\alpha$ of the DAG.
 - *Order against independence.* In one dimension it is known that ordering the particles
   before a stratified or systematic resampling beats the Monte Carlo rate
-  $N^{-1/2}$.{{< cite "gerber2015sequential,gerber2019negative" >}}
+  $N^{-1/2}$.{{< cite "gerber2015sequential,gerber2019negative" >}} For a functional
+  of bounded variation, Gerber, Chopin and Whiteley bound the error of ordered resampling
+  by the variation times the Kolmogorov distance between the two distributions, which
+  systematic resampling keeps of order $1/N$ by a discrepancy bound of Niederreiter
+  (their equations (5) and (6)); the one-step {{< xref "cor:bv" "full" >}} is that
+  argument with the heavy blocks kept. In one dimension the optimal-transport resampling
+  of Li et al. is stratified resampling of the sorted
+  particles.{{< cite "niederreiter1992random,li2022stratification" >}}
   {{< xref "prop:poisson" "full" >}} is the textbook variance of Poisson sampling, and
   {{< xref "prop:prio-raw" "full" >}} is the unbiasedness of priority sampling
   passed through {{< xref "thm:dag" "full" >}}.
 - *The support.* Folding bottom-$k$ sketches exactly through a graph
   ({{< xref "lem:kmv-union" "full" >}}, {{< xref "lem:kmv-sub" "full" >}},
   {{< xref "thm:kmv-dag" "full" >}}) is Cohen's size estimation for reachability
-  sets.{{< cite "cohen1997size" >}} The count estimator of
+  sets.{{< cite "cohen1997size" >}} On Bitcoin, the *mint centrality* of Fiz Pontiveros,
+  Steichen and State counts exactly, for each address, the distinct coinbases it can be
+  traced back to, on a prefix of the chain: the support size, per address and without
+  the sketch.{{< cite "fizpontiveros2019mint" >}} The count estimator of
   {{< xref "prop:kmv-count" "full" >}} is the one of inverse sampling without
   replacement. The Jaccard estimate of {{< xref "prop:kmv-jaccard" "full" >}} is
   Broder's and Beyer et al.'s, and $J_w = (1 - \mathrm{TV})/(1 + \mathrm{TV})$
@@ -1258,22 +1283,28 @@ literature at review time found no earlier statement, not that none exists.
 
 - *The problem.* The post sketches a linear recurrence of probability distributions over
   a DAG: the colour of every transaction of the chain, the haircut taint of every
-  coinbase at once. It does so by an unbiased, mass-preserving reduction at every node
-  with fresh randomness, and adds sketches of the support and of the L1 distance for the
-  questions that reduction cannot answer ([§10.2](#sec:varopt-sketches-cannot-answer)).
+  coinbase at once. It does so with the compression of FRI, applied once at every node of
+  a one-pass forward substitution with fresh randomness and the lights in block order,
+  and adds sketches of the support and of the L1 distance for the questions that
+  reduction cannot answer ([§10.2](#sec:varopt-sketches-cannot-answer)).
 - *The rate through the recursion*, {{< xref "cor:rate" "full" >}}. Through any DAG of
   convex mixtures, every functional of bounded variation has a root-mean-square error at
   most $V(g)\sqrt{A_t}/k$ at every node, with $A_t \le 1 + d_t$. Independent inclusion
-  gives only $\sqrt{A_t/k}$. The result is modest, and its proof is elementary once the
-  known pieces are in place. Two things it does not settle are measured instead. The
+  gives only $\sqrt{A_t/k}$. Lim and Weare state that their error bound does not carry
+  over to their systematic rule, which they support by experiments only; with the lights
+  in block order and for functionals of bounded variation along it,
+  {{< xref "cor:rate" "full" >}} is such a bound. Its one-step factor is known (above);
+  what is new is its composition through the DAG. The result is modest, and its proof is
+  elementary once the known pieces are in place. Two things it does not settle are measured instead. The
   error stays flat with depth ([§8.3](#sec:error-against-depth)), an open question ([§14](#sec:left)). Priority sampling and
   VarOpt with lights in random order fall at about $k^{-1/2}$ at depth ([§6.4](#sec:rates), [§8.4](#sec:variants-compared)).
 - *The universe of each count*, [§10.4](#sec:kmv-count). Every block of a support is at most $\beta_t$,
   and $\beta_t$ depends on the chain and not on the permutation, so $[0, \beta_t]$ is a
   valid universe. That brings a finite-population factor. On the deepest supports of the
   first 31.2M records it halves the theoretical error of a count that stays exactly
-  unbiased; measured over 16 seeds, the error falls to 57%. The result is small but
-  practical.
+  unbiased; measured over 16 seeds, the error falls to 57%. Mint centrality counts such
+  supports exactly on a prefix; the sketch, with this universe, counts them for every
+  record of the chain. The result is small but practical.
 - *Three minor lemmas.*
   - {{< xref "lem:kmv-weights" "full" >}}: ranks that depend on the block alone fold
     the colour weights of the kept blocks exactly.
