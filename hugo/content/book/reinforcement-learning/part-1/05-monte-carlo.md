@@ -50,10 +50,21 @@ Singh and Sutton{{< cite "singh1996" >}} analyzed both estimators and showed tha
 
 The cleanest example has a single nonterminal state that the policy leaves with probability $1 - p$ at each step, collecting reward $+1$ on every step, with $\gamma = 1$. The return from $s$ is the episode length $L$, a geometric random variable with $\Pr\{L = k\} = (1-p)p^{k-1}$, so $v_\pi(s) = \mathbb{E}[L]$. In one episode $s$ is visited $L$ times, with returns $L, L-1, \dots, 1$.
 
+{{< marginnote >}}The distribution of the episode length $L$.{{< /marginnote >}}
+
+```js
+const geomPmf = await show`(1 - p) p^(k - 1)`
+```
+
+$$
+\Pr\{L = k\} =
+(1-p) p^{-1+k}
+$$
+
 {{< marginnote >}}The one-episode estimates: first visit gives $L$, every visit gives the mean of $L, L-1, \dots, 1$, that is $(L+1)/2$. Their expectations are $v_\pi(s) = 1/(1-p)$ and something smaller.{{< /marginnote >}}
 
 ```js
-const geomEst = await show`Module[{pr = (1 - p) p^(k - 1)}, FullSimplify[{Sum[pr k, {k, 1, Infinity}], Sum[pr (k + 1)/2, {k, 1, Infinity}]}, 0 < p < 1]]`
+const geomEst = await show`FullSimplify[{Sum[${geomPmf} k, {k, 1, Infinity}], Sum[${geomPmf} (k + 1)/2, {k, 1, Infinity}]}, 0 < p < 1]`
 ```
 
 $$
@@ -63,7 +74,7 @@ $$
 {{< marginnote >}}With many episodes every visit converges to $\mathbb{E}[\Sigma]/\mathbb{E}[N]$, here $\mathbb{E}[L(L+1)/2]/\mathbb{E}[L]$: the bias disappears in the limit, as the proposition says.{{< /marginnote >}}
 
 ```js
-const geomLimit = await show`Module[{pr = (1 - p) p^(k - 1)}, FullSimplify[Sum[pr k (k + 1)/2, {k, 1, Infinity}]/Sum[pr k, {k, 1, Infinity}], 0 < p < 1]]`
+const geomLimit = await show`FullSimplify[Sum[${geomPmf} k (k + 1)/2, {k, 1, Infinity}]/Sum[${geomPmf} k, {k, 1, Infinity}], 0 < p < 1]`
 ```
 
 $$
@@ -157,10 +168,31 @@ The theorem is a statement about exact action values; with Monte Carlo estimates
 
 The improvement inequality is checked on one state with three actions, ordered $q_1 \ge q_2 \ge q_3$. Any $\varepsilon$-soft policy has the form $\pi(a) = \varepsilon/3 + (1 - \varepsilon)\mu_a$ for a distribution $\mu$.
 
-{{< marginnote >}}The gain of the $\varepsilon$-greedy policy over an arbitrary $\varepsilon$-soft policy, $\sum_a (\pi'(a) - \pi(a))\,q_a$, divided by $1 - \varepsilon$ and written with $\mu_1 = 1 - \mu_2 - \mu_3$: a sum of nonnegative terms.{{< /marginnote >}}
+{{< marginnote >}}The $\varepsilon$-greedy policy $\pi'$, greedy with respect to $q$: action $1$.{{< /marginnote >}}
 
 ```js
-const epsGain = await show`Module[{q = {Subscript[q, 1], Subscript[q, 2], Subscript[q, 3]}, mu = {1 - Subscript[\[Mu], 2] - Subscript[\[Mu], 3], Subscript[\[Mu], 2], Subscript[\[Mu], 3]}}, Collect[Simplify[(({\[Epsilon]/3 + 1 - \[Epsilon], \[Epsilon]/3, \[Epsilon]/3} - (\[Epsilon]/3 + (1 - \[Epsilon]) mu)) . q)/(1 - \[Epsilon])], {Subscript[\[Mu], 2], Subscript[\[Mu], 3]}, Factor]]`
+const epsGreedy3 = await show`{\[Epsilon]/3 + 1 - \[Epsilon], \[Epsilon]/3, \[Epsilon]/3}`
+```
+
+$$
+\pi' =
+\left\{1-\frac{2 \epsilon }{3},\frac{\epsilon }{3},\frac{\epsilon }{3}\right\}
+$$
+
+{{< marginnote >}}The distribution $\mu$ of an arbitrary $\varepsilon$-soft policy $\pi = \varepsilon/3 + (1-\varepsilon)\mu$, written with $\mu_1 = 1 - \mu_2 - \mu_3$.{{< /marginnote >}}
+
+```js
+const epsMu = await show`{1 - Subscript[\[Mu], 2] - Subscript[\[Mu], 3], Subscript[\[Mu], 2], Subscript[\[Mu], 3]}`
+```
+
+$$
+\mu = \left\{1-\mu _2-\mu _3,\mu _2,\mu _3\right\}
+$$
+
+{{< marginnote >}}The gain of $\pi'$ over $\pi$, $\sum_a (\pi'(a) - \pi(a))\,q_a$, divided by $1 - \varepsilon$: a sum of nonnegative terms.{{< /marginnote >}}
+
+```js
+const epsGain = await show`Collect[Simplify[((${epsGreedy3} - (\[Epsilon]/3 + (1 - \[Epsilon]) ${epsMu})) . {Subscript[q, 1], Subscript[q, 2], Subscript[q, 3]})/(1 - \[Epsilon])], {Subscript[\[Mu], 2], Subscript[\[Mu], 3]}, Factor]`
 ```
 
 $$
@@ -242,10 +274,43 @@ $$
 
 Next, the bias of the weighted estimator. Take a single state with two actions ending the episode with rewards $r_1, r_2$, target $\pi = (x, 1-x)$ and behavior $b = (y, 1-y)$, so that $v_\pi = x r_1 + (1-x) r_2$. With one episode the weighted estimate is the return, with bias $(y - x)(r_1 - r_2)$.
 
+{{< marginnote >}}The behavior policy $b$ of the two-action example.{{< /marginnote >}}
+
+```js
+const banditB = await show`{y, 1 - y}`
+```
+
+$$
+b =
+\{y,1-y\}
+$$
+
+{{< marginnote >}}The importance-sampling ratio $\rho(a) = \pi(a)/b(a)$ of each action.{{< /marginnote >}}
+
+```js
+const banditRho = await show`{x, 1 - x}/${banditB}`
+```
+
+$$
+\rho = \pi / b =
+\left\{\frac{x}{y},\frac{1-x}{1-y}\right\}
+$$
+
+{{< marginnote >}}The return $G(a)$ of each action.{{< /marginnote >}}
+
+```js
+const banditG = await show`{Subscript[r, 1], Subscript[r, 2]}`
+```
+
+$$
+G =
+\left\{r_1,r_2\right\}
+$$
+
 {{< marginnote >}}Exact bias of $V^{\mathrm{W}}_2$: average the weighted estimate over the four equally structured outcomes of two episodes, weighted by their $b$-probabilities, and subtract $v_\pi$.{{< /marginnote >}}
 
 ```js
-const wisBias2 = await show`Module[{pb = {y, 1 - y}, rho = {x/y, (1 - x)/(1 - y)}, g = {Subscript[r, 1], Subscript[r, 2]}}, Factor[Total[Map[Function[ij, Times @@ pb[[ij]]*(rho[[ij]] . g[[ij]])/Total[rho[[ij]]]], Tuples[{1, 2}, 2]]] - (x Subscript[r, 1] + (1 - x) Subscript[r, 2])]]`
+const wisBias2 = await show`Factor[Total[Map[Function[ij, Times @@ ${banditB}[[ij]]*(${banditRho}[[ij]] . ${banditG}[[ij]])/Total[${banditRho}[[ij]]]], Tuples[{1, 2}, 2]]] - (x Subscript[r, 1] + (1 - x) Subscript[r, 2])]`
 ```
 
 $$
@@ -255,7 +320,7 @@ $$
 {{< marginnote >}}The variance of a single ordinary importance-sampling term $\rho G$ in the same bandit. It vanishes only when $x = y$ or when the scaled returns $x r_1/y$ and $(1-x) r_2/(1-y)$ coincide.{{< /marginnote >}}
 
 ```js
-const oisVar1 = await show`Module[{pb = {y, 1 - y}, rho = {x/y, (1 - x)/(1 - y)}, g = {Subscript[r, 1], Subscript[r, 2]}}, Factor[pb . (rho g)^2 - (pb . (rho g))^2]]`
+const oisVar1 = await show`Factor[${banditB} . (${banditRho} ${banditG})^2 - (${banditB} . (${banditRho} ${banditG}))^2]`
 ```
 
 $$
@@ -396,10 +461,42 @@ Let $\mathcal{F}_j$ be the history up to $S_j$. For $j \ge t + k$, $\rho_{t:j-1}
 
 The **per-decision**{{< index "per-decision importance sampling" >}} estimator $\sum_{t \in \mathcal{T}(s)}\tilde G_t/|\mathcal{T}(s)|$ is unbiased like ordinary importance sampling and often has smaller variance.{{< cite "precup2000" >}} Its recursive form, $\tilde G_t = \rho_t(R_{t+1} + \gamma\tilde G_{t+1})$ with $\rho_t \doteq \rho_{t:t}$, is the seed of off-policy temporal-difference learning ({{< xref "ch:nstep" "full" >}}, {{< xref "ch:traces" "full" >}}). No consistent per-decision version of *weighted* importance sampling is known.
 
-{{< marginnote >}}A two-step check of {{< eqref "eq:mc-per-decision" >}}: first action with $\pi_0 = (x, 1-x)$, $b_0 = (y, 1-y)$ and reward $r_a$; second action in the state reached after $a$ with $\pi_1 = (u_a, 1-u_a)$, $b_1 = (w_a, 1-w_a)$. The pair is $\mathbb{E}_b[\rho_{0:1}R_1]$ and $\mathbb{E}_b[\rho_{0:0}R_1]$.{{< /marginnote >}}
+{{< marginnote >}}A two-step check of {{< eqref "eq:mc-per-decision" >}}. The first action is as in the two-action example ($\pi_0 = \pi$, $b_0 = b$, reward $r_a$); the second is taken in the state reached after $a$ with behavior $b_1(\cdot) = (w_a, 1-w_a)$, row $a$ of this matrix.{{< /marginnote >}}
 
 ```js
-const perDecision = await show`Module[{b0 = {y, 1 - y}, p0 = {x, 1 - x}, r = {Subscript[r, 1], Subscript[r, 2]}, b1 = {{Subscript[w, 1], 1 - Subscript[w, 1]}, {Subscript[w, 2], 1 - Subscript[w, 2]}}, p1 = {{Subscript[u, 1], 1 - Subscript[u, 1]}, {Subscript[u, 2], 1 - Subscript[u, 2]}}}, Simplify[{Sum[b0[[a]] b1[[a, c]] (p0[[a]]/b0[[a]]) (p1[[a, c]]/b1[[a, c]]) r[[a]], {a, 2}, {c, 2}], Sum[b0[[a]] b1[[a, c]] (p0[[a]]/b0[[a]]) r[[a]], {a, 2}, {c, 2}]}]]`
+const pdB1 = await show`{{Subscript[w, 1], 1 - Subscript[w, 1]}, {Subscript[w, 2], 1 - Subscript[w, 2]}}`
+```
+
+$$
+\bigl(b_1(c \mid a)\bigr)_{a, c} =
+\left(
+\begin{array}{cc}
+ w_1 & 1-w_1 \\
+ w_2 & 1-w_2 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The target policy at the second step, $\pi_1(\cdot) = (u_a, 1-u_a)$, in the same layout.{{< /marginnote >}}
+
+```js
+const pdPi1 = await show`{{Subscript[u, 1], 1 - Subscript[u, 1]}, {Subscript[u, 2], 1 - Subscript[u, 2]}}`
+```
+
+$$
+\bigl(\pi_1(c \mid a)\bigr)_{a, c} =
+\left(
+\begin{array}{cc}
+ u_1 & 1-u_1 \\
+ u_2 & 1-u_2 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The pair $\mathbb{E}_b[\rho_{0:1}R_1]$ and $\mathbb{E}_b[\rho_{0:0}R_1]$, summed over both actions.{{< /marginnote >}}
+
+```js
+const perDecision = await show`Simplify[{Sum[${banditB}[[a]] ${pdB1}[[a, c]] ${banditRho}[[a]] (${pdPi1}[[a, c]]/${pdB1}[[a, c]]) ${banditG}[[a]], {a, 2}, {c, 2}], Sum[${banditB}[[a]] ${pdB1}[[a, c]] ${banditRho}[[a]] ${banditG}[[a]], {a, 2}, {c, 2}]}]`
 ```
 
 $$
@@ -419,7 +516,7 @@ and each $\bar G_{t:h}$ needs only the ratio $\rho_{t:h-1}$. Replacing $\rho_{t:
 {{< marginnote >}}The identity {{< eqref "eq:mc-flat-partial" >}} for an episode of four steps: expand the right-hand side, built from flat partial returns, and recover the discounted return.{{< /marginnote >}}
 
 ```js
-const flatPartial = await show`Module[{rr = Table[Subscript[R, k], {k, 4}], gbar}, gbar = Function[h, Total[Take[rr, h]]]; Expand[(1 - \[Gamma]) Sum[\[Gamma]^(h - 1) gbar[h], {h, 1, 3}] + \[Gamma]^3 gbar[4]]]`
+const flatPartial = await show`Expand[(1 - \[Gamma]) Sum[\[Gamma]^(h - 1) Sum[Subscript[R, k], {k, h}], {h, 1, 3}] + \[Gamma]^3 Sum[Subscript[R, k], {k, 4}]]`
 ```
 
 $$
@@ -440,10 +537,21 @@ $$
 
 With $\hat q \equiv 0$ this is exactly the recursive per-decision estimator of {{< xref "sec:mc-per-decision" "full" >}}. In general, since $\mathbb{E}_b[\rho_t\,\hat q(S_t, A_t) \mid S_t] = \hat v(S_t)$, the two model terms cancel in conditional expectation, so $V^{\mathrm{DR}}_0$ is unbiased for any $\hat q$, while its variance shrinks as $\hat q$ approaches $q_\pi$. Jiang and Li show that with $\hat q = q_\pi$ the remaining variance is only that of the environment's own randomness, weighted by $\rho_{0:t-1}^2$, and that no unbiased estimator can do better on tree-structured MDPs.
 
-{{< marginnote >}}One step of {{< eqref "eq:mc-doubly-robust" >}} in the two-action bandit, with an arbitrary model $(\hat q_1, \hat q_2)$: the expectation under $b$ is $v_\pi$, whatever the model.{{< /marginnote >}}
+{{< marginnote >}}An arbitrary model of the two action values.{{< /marginnote >}}
 
 ```js
-const drMean = await show`Module[{pb = {y, 1 - y}, rho = {x/y, (1 - x)/(1 - y)}, g = {Subscript[r, 1], Subscript[r, 2]}, qh = {Subscript[OverHat[q], 1], Subscript[OverHat[q], 2]}}, Simplify[pb . ({x, 1 - x} . qh + rho (g - qh))]]`
+const drModel = await show`{Subscript[OverHat[q], 1], Subscript[OverHat[q], 2]}`
+```
+
+$$
+\hat q =
+\left\{\hat{q}_1,\hat{q}_2\right\}
+$$
+
+{{< marginnote >}}One step of {{< eqref "eq:mc-doubly-robust" >}} in the two-action bandit, with the model $\hat q$: the expectation under $b$ is $v_\pi$, whatever the model.{{< /marginnote >}}
+
+```js
+const drMean = await show`Simplify[${banditB} . ({x, 1 - x} . ${drModel} + ${banditRho} (${banditG} - ${drModel}))]`
 ```
 
 $$

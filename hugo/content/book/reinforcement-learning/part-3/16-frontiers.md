@@ -29,12 +29,35 @@ $$
 
 We solve {{< eqref "eq:front-gvf-solve" >}} on a two-state chain that stays in state 1 with probability $p$ and in state 2 with probability $q$.
 
-{{< marginnote >}}A GVF is a value function with a different cumulant $\mathbf{c}$ and state-dependent continuation $(\gamma_1, \gamma_2)$; the same linear solve applies. Shown is the value of state 1; that of state 2 follows by exchanging the labels of the two states ($p \leftrightarrow q$, $1 \leftrightarrow 2$).{{< /marginnote >}}
+{{< marginnote >}}The transition matrix of the chain: state 1 stays with probability $p$, state 2 with probability $q$.{{< /marginnote >}}
 
 ```js
-const Pg = await wl`{{p, 1 - p}, {1 - q, q}}`
-const gvf = await wl`Function[{c, g}, Simplify[Inverse[IdentityMatrix[2] - ${Pg} . DiagonalMatrix[g]] . ${Pg} . c]]`
-await show`First[${gvf}[{Subscript[c, 1], Subscript[c, 2]}, {Subscript[\[Gamma], 1], Subscript[\[Gamma], 2]}]]`
+const Pg = await show`{{p, 1 - p}, {1 - q, q}}`
+```
+
+$$
+\mathbf{P} = \left(
+\begin{array}{cc}
+ p & 1-p \\
+ 1-q & q \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}A GVF is a value function with a different cumulant $\mathbf{c}$ and state-dependent continuation $\mathbf{g} = (\gamma_1, \gamma_2)$; the same linear solve {{< eqref "eq:front-gvf-solve" >}} applies, for any transition matrix $\mathbf{P}$.{{< /marginnote >}}
+
+```js
+const gvf = await show`Function[{P, c, g}, Inverse[IdentityMatrix[2] - P . DiagonalMatrix[g]] . P . c]`
+```
+
+$$
+\mathbf{v}_{\pi,\gamma,C} = \{P,c,g\}\mapsto (\text{IdentityMatrix}[2]-P.\text{DiagonalMatrix}[g])^{-1}.P.c
+$$
+
+{{< marginnote >}}The value of state 1 for a symbolic cumulant and continuation; that of state 2 follows by exchanging the labels of the two states ($p \leftrightarrow q$, $1 \leftrightarrow 2$).{{< /marginnote >}}
+
+```js
+await show`Simplify[First[${gvf}[${Pg}, {Subscript[c, 1], Subscript[c, 2]}, {Subscript[\[Gamma], 1], Subscript[\[Gamma], 2]}]]]`
 ```
 
 $$
@@ -44,7 +67,7 @@ $$
 {{< marginnote >}}A "how long until" question: cumulant $1$ on every step, continuation $1$ in state 1 and $0$ in state 2. The first component is the expected number of steps to reach state 2 from state 1.{{< /marginnote >}}
 
 ```js
-await show`${gvf}[{1, 1}, {1, 0}]`
+await show`Simplify[${gvf}[${Pg}, {1, 1}, {1, 0}]]`
 ```
 
 $$
@@ -54,14 +77,14 @@ $$
 {{< marginnote >}}With constant discount and the reward as cumulant, the GVF is the ordinary value function of a reward received on arrival: the difference vanishes.{{< /marginnote >}}
 
 ```js
-await show`Simplify[${gvf}[{Subscript[r, 1], Subscript[r, 2]}, {\[Gamma], \[Gamma]}] - Inverse[IdentityMatrix[2] - \[Gamma] ${Pg}] . ${Pg} . {Subscript[r, 1], Subscript[r, 2]}]`
+await show`Simplify[${gvf}[${Pg}, {Subscript[r, 1], Subscript[r, 2]}, {\[Gamma], \[Gamma]}] - Inverse[IdentityMatrix[2] - \[Gamma] ${Pg}] . ${Pg} . {Subscript[r, 1], Subscript[r, 2]}]`
 ```
 
 $$
 \mathbf{v}_{\pi,\gamma,R} - (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{P}\mathbf{r} = \{0,0\}
 $$
 
-The answer of the second check, the geometric mean waiting time $1/(1-p)$, is a piece of knowledge about the world that has nothing to do with reward, yet it was obtained as a value function.
+The answer of the "how long until" check, the geometric mean waiting time $1/(1-p)$, is a piece of knowledge about the world that has nothing to do with reward, yet it was obtained as a value function.
 
 ### Why Predict Many Things? {#sec:front-aux}
 
@@ -130,12 +153,57 @@ The theorem has two readings. The first equation is the Bellman equation of a **
 
 In matrix form, with $\mathbf{B} = \operatorname{diag}(\beta_\omega)$, {{< eqref "eq:front-option-model-bellman" >}} gives $\mathbf{r}_\omega = (\mathbf{I} - \gamma\mathbf{P}_{\pi_\omega}(\mathbf{I} - \mathbf{B}))^{-1}\mathbf{r}_{\pi_\omega}$ and $\mathbf{P}_\omega = (\mathbf{I} - \gamma\mathbf{P}_{\pi_\omega}(\mathbf{I} - \mathbf{B}))^{-1}\gamma\mathbf{P}_{\pi_\omega}\mathbf{B}$.
 
-{{< marginnote >}}A corridor $1 \to 2 \to 3$ whose option "walk right until state 3" advances with probability $q$ per step (otherwise slips in place), with reward $-1$ per step and $\beta = (0, 0, 1)$. Shown: $r(1, \omega)$ and the row $p(\cdot \mid 1, \omega)$.{{< /marginnote >}}
+{{< marginnote >}}A corridor $1 \to 2 \to 3$ whose option "walk right until state 3" advances with probability $q$ per step and otherwise slips in place: its one-step transition matrix.{{< /marginnote >}}
 
 ```js
-const Pw = await wl`{{1 - q, q, 0}, {0, 1 - q, q}, {0, 0, 1}}`
-const Bw = await wl`DiagonalMatrix[{0, 0, 1}]`
-const Mw = await wl`Inverse[IdentityMatrix[3] - \[Gamma] ${Pw} . (IdentityMatrix[3] - ${Bw})]`
+const Pw = await show`{{1 - q, q, 0}, {0, 1 - q, q}, {0, 0, 1}}`
+```
+
+$$
+\mathbf{P}_{\pi_\omega} = \left(
+\begin{array}{ccc}
+ 1-q & q & 0 \\
+ 0 & 1-q & q \\
+ 0 & 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The option stops only on reaching state 3: $\beta = (0, 0, 1)$.{{< /marginnote >}}
+
+```js
+const Bw = await show`DiagonalMatrix[{0, 0, 1}]`
+```
+
+$$
+\mathbf{B} = \left(
+\begin{array}{ccc}
+ 0 & 0 & 0 \\
+ 0 & 0 & 0 \\
+ 0 & 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The discounted expected numbers of visits before termination, $\mathbf{M}_\omega = \bigl(\mathbf{I} - \gamma\mathbf{P}_{\pi_\omega}(\mathbf{I} - \mathbf{B})\bigr)^{-1}$, shared by both parts of the option model.{{< /marginnote >}}
+
+```js
+const Mw = await show`Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${Pw} . (IdentityMatrix[3] - ${Bw})]]`
+```
+
+$$
+\mathbf{M}_\omega = \left(
+\begin{array}{ccc}
+ \frac{1}{1+(-1+q) \gamma } & \frac{q \gamma }{(1+(-1+q) \gamma )^2} & 0 \\
+ 0 & \frac{1}{1+(-1+q) \gamma } & 0 \\
+ 0 & 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}With reward $-1$ per step: $r(1, \omega)$ and the row $p(\cdot \mid 1, \omega)$.{{< /marginnote >}}
+
+```js
 await show`Simplify[{(${Mw} . {-1, -1, -1})[[1]], (${Mw} . (\[Gamma] ${Pw} . ${Bw}))[[1]]}]`
 ```
 
@@ -200,10 +268,19 @@ The belief has a fixed size and is Markov, but computing it requires a correct m
 
 We run {{< eqref "eq:front-belief" >}} on a two-state hidden process that switches with probability $e$ per step, observed through a sensor that reports the true state with probability $q$; the belief vector is $(b, 1 - b)$ and the observation is "state 1".
 
-{{< marginnote >}}One Bayes-filter step: predict with the transition matrix, multiply by the likelihood of the observation, normalize. Shown is the new probability of state 1; that of state 2 is its complement.{{< /marginnote >}}
+{{< marginnote >}}One Bayes-filter step {{< eqref "eq:front-belief" >}}: predict the belief $s$ with the transition matrix $T$, multiply by the likelihoods $O$ of the observation, normalize.{{< /marginnote >}}
 
 ```js
-const bel = await wl`Function[{s, T, O}, (s . T) O/Total[(s . T) O]]`
+const bel = await show`Function[{s, T, O}, (s . T) O/Total[(s . T) O]]`
+```
+
+$$
+u = \{s,T,O\}\mapsto \frac{s.T O}{\text{Total}[s.T O]}
+$$
+
+{{< marginnote >}}The new probability of state 1 after the report "state 1"; that of state 2 is its complement.{{< /marginnote >}}
+
+```js
 await show`Simplify[First[${bel}[{b, 1 - b}, {{1 - e, e}, {e, 1 - e}}, {q, 1 - q}]]]`
 ```
 
@@ -255,16 +332,89 @@ The proof also explains why *only* potential differences are safe: any bonus who
 
 We check the policy-level identity of {{< xref "thm:front-shaping" "full" >}} on a general two-state, two-action MDP: transition probabilities $p_{sa}$ of moving to state 1, expected rewards $r_{sa}$, an arbitrary stochastic policy choosing action 1 with probability $\pi_s$ in state $s$, and arbitrary potentials $\Phi_1, \Phi_2$. The expected shaped reward is $r_{sa} + \gamma\sum_{s'}p(s' \mid s, a)\Phi(s') - \Phi(s)$.
 
-{{< marginnote >}}Solve the four Bellman equations {{< eqref "eq:mdp-bellman-q" >}} for $q_\pi$ with the shaped and with the original rewards, and subtract; the order is $(q(1,1), q(1,2), q(2,1), q(2,2))$.{{< /marginnote >}}
+{{< marginnote >}}The state-action pairs in the order $(1,1), (1,2), (2,1), (2,2)$; row $sa$ of $\mathbf{P}$ is the distribution of the next state after action $a$ in state $s$.{{< /marginnote >}}
 
 ```js
-const P1 = await wl`{{Subscript[p, 11], 1 - Subscript[p, 11]}, {Subscript[p, 21], 1 - Subscript[p, 21]}}`
-const P2 = await wl`{{Subscript[p, 12], 1 - Subscript[p, 12]}, {Subscript[p, 22], 1 - Subscript[p, 22]}}`
-const qpi = await wl`Function[{r1, r2}, Module[{q11, q12, q21, q22, v}, v = {Subscript[\[Pi], 1] q11 + (1 - Subscript[\[Pi], 1]) q12, Subscript[\[Pi], 2] q21 + (1 - Subscript[\[Pi], 2]) q22}; {q11, q12, q21, q22} /. First[Solve[{q11 == r1[[1]] + \[Gamma] ${P1}[[1]] . v, q21 == r1[[2]] + \[Gamma] ${P1}[[2]] . v, q12 == r2[[1]] + \[Gamma] ${P2}[[1]] . v, q22 == r2[[2]] + \[Gamma] ${P2}[[2]] . v}, {q11, q12, q21, q22}]]]]`
-const Phi = await wl`{Subscript[\[CapitalPhi], 1], Subscript[\[CapitalPhi], 2]}`
-const ra1 = await wl`{Subscript[r, 11], Subscript[r, 21]}`
-const ra2 = await wl`{Subscript[r, 12], Subscript[r, 22]}`
-await show`Simplify[${qpi}[${ra1} + \[Gamma] ${P1} . ${Phi} - ${Phi}, ${ra2} + \[Gamma] ${P2} . ${Phi} - ${Phi}] - ${qpi}[${ra1}, ${ra2}]]`
+const shP = await show`{{Subscript[p, 11], 1 - Subscript[p, 11]}, {Subscript[p, 12], 1 - Subscript[p, 12]}, {Subscript[p, 21], 1 - Subscript[p, 21]}, {Subscript[p, 22], 1 - Subscript[p, 22]}}`
+```
+
+$$
+\mathbf{P} = \left(
+\begin{array}{cc}
+ p_{11} & 1-p_{11} \\
+ p_{12} & 1-p_{12} \\
+ p_{21} & 1-p_{21} \\
+ p_{22} & 1-p_{22} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The policy as a matrix from states to state-action pairs: $v_\pi = \boldsymbol\Pi\mathbf{q}_\pi$.{{< /marginnote >}}
+
+```js
+const shPi = await show`{{Subscript[\[Pi], 1], 1 - Subscript[\[Pi], 1], 0, 0}, {0, 0, Subscript[\[Pi], 2], 1 - Subscript[\[Pi], 2]}}`
+```
+
+$$
+\boldsymbol\Pi = \left(
+\begin{array}{cccc}
+ \pi _1 & 1-\pi _1 & 0 & 0 \\
+ 0 & 0 & \pi _2 & 1-\pi _2 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The expected rewards of the four pairs.{{< /marginnote >}}
+
+```js
+const shR = await show`{Subscript[r, 11], Subscript[r, 12], Subscript[r, 21], Subscript[r, 22]}`
+```
+
+$$
+\mathbf{r} = \left\{r_{11},r_{12},r_{21},r_{22}\right\}
+$$
+
+{{< marginnote >}}The potentials of the two states.{{< /marginnote >}}
+
+```js
+const shPhi = await show`{Subscript[\[CapitalPhi], 1], Subscript[\[CapitalPhi], 2]}`
+```
+
+$$
+\boldsymbol\Phi = \left\{\Phi _1,\Phi _2\right\}
+$$
+
+{{< marginnote >}}The four Bellman equations {{< eqref "eq:mdp-bellman-q" >}}, $\mathbf{q} = \mathbf{r} + \gamma\mathbf{P}\boldsymbol\Pi\mathbf{q}$, solved for $\mathbf{q}_\pi$.{{< /marginnote >}}
+
+```js
+const shQ = await show`Function[{r, P, \[CapitalPi]}, Inverse[IdentityMatrix[4] - \[Gamma] P . \[CapitalPi]] . r]`
+```
+
+$$
+\mathbf{q}_\pi = \{r,P,\Pi \}\mapsto (\text{IdentityMatrix}[4]-\gamma  P.\Pi )^{-1}.r
+$$
+
+{{< marginnote >}}The shaping bonus is linear in the potentials: with $\mathbf{E}$ picking the current state of each pair, the expected shaped rewards $r_{sa} + \gamma\sum_{s'}p(s' \mid s, a)\Phi(s') - \Phi(s)$ are $\mathbf{r} + (\gamma\mathbf{P} - \mathbf{E})\boldsymbol\Phi$.{{< /marginnote >}}
+
+```js
+const shD = await show`\[Gamma] ${shP} - {{1, 0}, {1, 0}, {0, 1}, {0, 1}}`
+```
+
+$$
+\gamma\mathbf{P} - \mathbf{E} = \left(
+\begin{array}{cc}
+ -1+\gamma  p_{11} & \gamma  \left(1-p_{11}\right) \\
+ -1+\gamma  p_{12} & \gamma  \left(1-p_{12}\right) \\
+ \gamma  p_{21} & -1+\gamma  \left(1-p_{21}\right) \\
+ \gamma  p_{22} & -1+\gamma  \left(1-p_{22}\right) \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$q_\pi$ with the shaped minus $q_\pi$ with the original rewards.{{< /marginnote >}}
+
+```js
+await show`Simplify[${shQ}[${shR} + ${shD} . ${shPhi}, ${shP}, ${shPi}] - ${shQ}[${shR}, ${shP}, ${shPi}]]`
 ```
 
 $$
@@ -310,23 +460,120 @@ $$
 
 and taking expectations returns the ordinary Bellman equation {{< eqref "eq:mdp-bellman-q" >}}. Bellemare, Dabney and Munos proved that the evaluation operator $\mathcal{T}^\pi$ defined by the right side is a $\gamma$-contraction in the *maximal Wasserstein metric* $\bar d_p(Z_1, Z_2) = \sup_{s,a} W_p(Z_1(s, a), Z_2(s, a))$, so that by {{< xref "thm:toolkit-banach" "full" >}} it has a unique fixed point $Z^\pi$; the optimality version, by contrast, is not a contraction, although the means of its iterates still converge to $q_*$.{{< cite "bellemare2017" >}} The proof idea for $W_1$ is a coupling: shifting by $R$ does not change distances, scaling by $\gamma$ multiplies them by $\gamma$, and a mixture over $S'$ is no farther apart than the worst pair of components. Their agent C51 represents each $Z(s, a)$ on 51 fixed atoms, projects the sampled target $r + \gamma z$ back onto the atoms and minimizes a cross-entropy; QR-DQN instead fixes the probabilities and learns the atom *locations* as quantiles by quantile regression, which minimizes a Wasserstein distance directly and closes the gap between theory and algorithm.{{< cite "dabney2018" >}} Distributional agents were much better than DQN on Atari, partly because predicting a distribution is a rich auxiliary task in the sense of {{< xref "sec:front-aux" "full" >}}.{{< cite "rowland2018" >}} The simplest distributional rule, TD with different step sizes for positive and negative errors, learns *expectiles* of the return ({{< xref "prop:brain-expectile" "full" >}}), and it is this form that has been found in dopamine neurons ({{< xref "sec:brain-distributional" "full" >}}).
 
-{{< marginnote >}}Two states, each moving to state 1 or 2 with probabilities $p_1, 1 - p_1$, return distributions given as lists of (probability, atom); the mean of the distributional backup minus the ordinary Bellman backup of the means.{{< /marginnote >}}
+{{< marginnote >}}Return distributions are lists of (probability, atom) pairs $x$. One branch $\operatorname{br}(z, p)$ of the backup, a transition of probability $p$ to a state with return distribution $z$ and reward $r$: scale each probability by $p$ and map each atom to $r + \gamma\cdot$atom.{{< /marginnote >}}
 
 ```js
-const zBackup = await wl`Function[{z1, z2}, Join[{#[[1]] Subscript[p, 1], r + \[Gamma] #[[2]]} & /@ z1, {#[[1]] (1 - Subscript[p, 1]), r + \[Gamma] #[[2]]} & /@ z2]]`
-await show`Simplify[Total[Times @@@ ${zBackup}[{{a, Subscript[z, 1]}, {1 - a, Subscript[z, 2]}}, {{b, Subscript[z, 3]}, {1 - b, Subscript[z, 4]}}]] - (r + \[Gamma] (Subscript[p, 1] (a Subscript[z, 1] + (1 - a) Subscript[z, 2]) + (1 - Subscript[p, 1]) (b Subscript[z, 3] + (1 - b) Subscript[z, 4])))]`
+const zBranch = await show`Function[{z, p}, Map[Function[x, {p, \[Gamma]} x + {0, r}], z]]`
+```
+
+$$
+\operatorname{br} = \{z,p\}\mapsto (x\mapsto \{p,\gamma \} x+\{0,r\})\text{/@}z
+$$
+
+{{< marginnote >}}Two states, each moving to state 1 or 2 with probabilities $p_1, 1 - p_1$: the mean of the distributional backup (the two branches joined) minus the ordinary Bellman backup of the means.{{< /marginnote >}}
+
+```js
+await show`Simplify[Total[Times @@@ Join[${zBranch}[{{a, Subscript[z, 1]}, {1 - a, Subscript[z, 2]}}, Subscript[p, 1]], ${zBranch}[{{b, Subscript[z, 3]}, {1 - b, Subscript[z, 4]}}, 1 - Subscript[p, 1]]]] - (r + \[Gamma] (Subscript[p, 1] (a Subscript[z, 1] + (1 - a) Subscript[z, 2]) + (1 - Subscript[p, 1]) (b Subscript[z, 3] + (1 - b) Subscript[z, 4])))]`
 ```
 
 $$
 \mathbb{E}\bigl[(\mathcal{T}^\pi Z)(s)\bigr] - \Bigl(r + \gamma\sum_{s'} p(s' \mid s)\,\mathbb{E}[Z(s')]\Bigr) = 0
 $$
 
-{{< marginnote >}}A contraction instance with $p_1 = \frac12$ and $r = 0$: $Z_1 = (\delta_0,\ \frac12\delta_0 + \frac12\delta_2)$ and $Z_2 = (\frac12\delta_1 + \frac12\delta_{-1},\ \delta_3)$. Shown: $\bar d_1(Z_1, Z_2)$ and $\bar d_1(\mathcal{T}Z_1, \mathcal{T}Z_2)$, with $W_1 = \int\lvert F_1 - F_2\rvert$.{{< /marginnote >}}
+{{< marginnote >}}A contraction instance: $Z_1 = (\delta_0,\ \frac12\delta_0 + \frac12\delta_2)$, the return distributions of states 1 and 2 as lists of (probability, atom) pairs,{{< /marginnote >}}
 
 ```js
-const wass1 = await wl`Function[{d1, d2}, Integrate[Abs[CDF[EmpiricalDistribution[d1[[All, 1]] -> d1[[All, 2]]], x] - CDF[EmpiricalDistribution[d2[[All, 1]] -> d2[[All, 2]]], x]], {x, -10, 10}, Assumptions -> 0 < \[Gamma] < 1]]`
-const zHalf = await wl`${zBackup} /. {Subscript[p, 1] -> 1/2, r -> 0}`
-await show`{Max[${wass1}[{{1, 0}}, {{1/2, 1}, {1/2, -1}}], ${wass1}[{{1/2, 0}, {1/2, 2}}, {{1, 3}}]], ${wass1}[${zHalf}[{{1, 0}}, {{1/2, 0}, {1/2, 2}}], ${zHalf}[{{1/2, 1}, {1/2, -1}}, {{1, 3}}]]}`
+const dZ1 = await show`{{{1, 0}}, {{1/2, 0}, {1/2, 2}}}`
+```
+
+$$
+Z_1 = \left\{\left(
+\begin{array}{cc}
+ 1 & 0 \\
+\end{array}
+\right),\left(
+\begin{array}{cc}
+ \frac{1}{2} & 0 \\
+ \frac{1}{2} & 2 \\
+\end{array}
+\right)\right\}
+$$
+
+{{< marginnote >}}and $Z_2 = (\frac12\delta_1 + \frac12\delta_{-1},\ \delta_3)$.{{< /marginnote >}}
+
+```js
+const dZ2 = await show`{{{1/2, 1}, {1/2, -1}}, {{1, 3}}}`
+```
+
+$$
+Z_2 = \left\{\left(
+\begin{array}{cc}
+ \frac{1}{2} & 1 \\
+ \frac{1}{2} & -1 \\
+\end{array}
+\right),\left(
+\begin{array}{cc}
+ 1 & 3 \\
+\end{array}
+\right)\right\}
+$$
+
+{{< marginnote >}}The cumulative distribution function $F(x)$ of a distribution $d$ given as such a list,{{< /marginnote >}}
+
+```js
+const zCdf = await show`Function[d, CDF[EmpiricalDistribution[Rule @@ Transpose[d]], x]]`
+```
+
+$$
+F = d\mapsto \text{CDF}\left[\text{EmpiricalDistribution}\left[\text{Rule}\text{@@}d^T\right],x\right]
+$$
+
+{{< marginnote >}}and the Wasserstein distance $W_1 = \int\lvert F - G\rvert$ between two distributions with CDFs $F$, $G$ supported in $[-10, 10]$.{{< /marginnote >}}
+
+```js
+const wass1 = await show`Function[{F, G}, Integrate[Abs[F - G], {x, -10, 10}, Assumptions -> 0 < \[Gamma] < 1]]`
+```
+
+$$
+W_1 = \{F,G\}\mapsto \text{Integrate}[| F-G| ,\{x,-10,10\},\text{Assumptions}\to 0<\gamma <1]
+$$
+
+{{< marginnote >}}The backup of $Z_1$ with $p_1 = \frac12$ and $r = 0$; both states have the same transitions, so this is $\mathcal{T}Z_1$ at either state.{{< /marginnote >}}
+
+```js
+const tZ1 = await show`Join[${zBranch}[${dZ1}[[1]], 1/2], ${zBranch}[${dZ1}[[2]], 1/2]] /. r -> 0`
+```
+
+$$
+\mathcal{T}Z_1 = \left(
+\begin{array}{cc}
+ \frac{1}{2} & 0 \\
+ \frac{1}{4} & 0 \\
+ \frac{1}{4} & 2 \gamma  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The backup of $Z_2$.{{< /marginnote >}}
+
+```js
+const tZ2 = await show`Join[${zBranch}[${dZ2}[[1]], 1/2], ${zBranch}[${dZ2}[[2]], 1/2]] /. r -> 0`
+```
+
+$$
+\mathcal{T}Z_2 = \left(
+\begin{array}{cc}
+ \frac{1}{4} & \gamma  \\
+ \frac{1}{4} & -\gamma  \\
+ \frac{1}{2} & 3 \gamma  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\bar d_1(Z_1, Z_2)$, the larger of the distances at the two states, and $\bar d_1(\mathcal{T}Z_1, \mathcal{T}Z_2)$.{{< /marginnote >}}
+
+```js
+await show`{Max[MapThread[${wass1}[${zCdf}[#1], ${zCdf}[#2]] &, {${dZ1}, ${dZ2}}]], ${wass1}[${zCdf}[${tZ1}], ${zCdf}[${tZ2}]]}`
 ```
 
 $$
@@ -339,10 +586,19 @@ The backup shrinks the distance from $2$ to $\frac{3}{2}\gamma \le 2\gamma$, as 
 
 **Offline**{{< index "offline reinforcement learning" >}} (or batch) RL learns a policy from a fixed dataset with no further interaction, as in the web-services case of {{< xref "sec:app-web" "full" >}}. The survey of Levine, Kumar, Tucker and Fu identifies the central obstacle: the Q-learning target $\max_{a'} \hat q(s', a')$ queries actions the data never contain, their estimates are unconstrained, the maximization selects exactly the overestimated ones, and without new data the errors are never corrected.{{< cite "levine2020" >}} Two answers became standard. **Conservative Q-learning**, whose loss is written out in {{< xref "sec:off-beyond" "full" >}} as the deadly triad without exploration, adds to the TD loss a penalty that pushes down the values of all actions (softly, the largest) and up those of actions in the data, and yields a lower bound on the value of the learned policy.{{< cite "kumar2020" >}} **Implicit Q-learning** never evaluates an unseen action: it fits $\hat v(s)$ to an upper *expectile* of $\hat q(s, a)$ over the dataset's actions (the statistic of {{< xref "prop:brain-expectile" "full" >}}), using the asymmetric loss $\lvert\tau - \mathbb{1}\{u < 0\}\rvert u^2$, fits $\hat q(s, a)$ to $r + \gamma\hat v(s')$, and extracts a policy by advantage-weighted regression.{{< cite "kostrikov2022" >}} As $\tau \to 1$ the expectile approaches the maximum over the actions that actually occur, an in-sample version of the Bellman optimality backup:
 
-{{< marginnote >}}The $\tau$-expectile $m$ of a two-point distribution on $\{0, 1\}$ (mass $p$ at $1$) solves $\tau p(1 - m) = (1 - \tau)(1 - p)m$; shown at $\tau = \frac12$ and as $\tau \to 1$.{{< /marginnote >}}
+{{< marginnote >}}The $\tau$-expectile $m$ of a two-point distribution on $\{0, 1\}$ (mass $p$ at $1$) solves $\tau p(1 - m) = (1 - \tau)(1 - p)m$.{{< /marginnote >}}
 
 ```js
-const expectile = await wl`m /. First[Solve[\[Tau] p (1 - m) == (1 - \[Tau]) (1 - p) m, m]]`
+const expectile = await show`m /. First[Solve[\[Tau] p (1 - m) == (1 - \[Tau]) (1 - p) m, m]]`
+```
+
+$$
+m_\tau = \frac{p \tau }{1-p-\tau +2 p \tau }
+$$
+
+{{< marginnote >}}The expectile at $\tau = \frac12$ and as $\tau \to 1$.{{< /marginnote >}}
+
+```js
 await show`{${expectile} /. \[Tau] -> 1/2, Limit[${expectile}, \[Tau] -> 1]}`
 ```
 
@@ -456,7 +712,18 @@ The update $b \mapsto u(b)$ is a monotone Möbius map of $[0, 1]$; its fixed poi
 {{< marginnote >}}The fixed point of the belief update under a constant report, for $0 < e < \frac12 < q < 1$.{{< /marginnote >}}
 
 ```js
-const bStar = await wl`b /. First[Solve[(${bel}[{b, 1 - b}, {{1 - e, e}, {e, 1 - e}}, {q, 1 - q}])[[1]] == b && 0 < b < 1, b, Assumptions -> 0 < e < 1/2 && 1/2 < q < 1]]`
+const bStar = await show`b /. First[Solve[(${bel}[{b, 1 - b}, {{1 - e, e}, {e, 1 - e}}, {q, 1 - q}])[[1]] == b && 0 < b < 1, b, Assumptions -> 0 < e < 1/2 && 1/2 < q < 1]]`
+```
+
+$$
+\begin{aligned}
+b^* = {} & \frac{1-e-2 q+4 e q}{2 (-1+2 e) (-1+2 q)}+ \\ &\qquad \frac{\sqrt{1-2 e+e^2-4 q+8 e q+4 q^2-8 e q^2}}{2 (1-2 e) (-1+2 q)}
+\end{aligned}
+$$
+
+{{< marginnote >}}Its value for a sensor right four times out of five and a switch every ten steps on average.{{< /marginnote >}}
+
+```js
 await show`N[${bStar} /. {e -> 1/10, q -> 4/5}]`
 ```
 

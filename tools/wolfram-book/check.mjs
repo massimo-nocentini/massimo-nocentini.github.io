@@ -5,8 +5,12 @@
 //
 // Every ```js block of a chapter is the body of one async function, in order (so a const of an
 // earlier block is visible in later ones), with the helpers of the bridge's JavaScript mode in
-// scope: W, wl, show, sym, fn, toInputForm, toJS. Each block calls show exactly once; the TeX of
-// that result must appear, verbatim up to white space, in the $$ display right after the block.
+// scope: W, wl, show, sym, fn, toInputForm, toJS. Each block is a single statement on one line,
+// `await show`…`` or `const name = await show`…``, so it evaluates exactly one Wolfram Language
+// expression (comment lines starting with // are allowed); the TeX of that result must appear,
+// verbatim up to white space, in the $$ display right after the block. A long result may be broken
+// over lines inside an aligned environment with the marker `\\ &\qquad`, which is removed (with
+// \begin{aligned} and \end{aligned}) before the comparison.
 // With --fill a block that has no display after it gets one with the kernel's TeX, and a display
 // that no longer contains it is reported (never rewritten). A reply with messages, or a failure,
 // is an error. Exit status 1 when anything failed.
@@ -30,6 +34,8 @@ const url = process.env.WSBRIDGE_URL || `ws://127.0.0.1:18200/ws?token=${process
 const wxf = await WXF.load(await readFile(path.join(bridgeDir, 'web', 'wxf.wasm')))
 const socket = await WolframSocket.open(url, wxf)
 const norm = s => s.replace(/\s+/g, '')
+const layout = s => norm(s).replaceAll('\\\\&\\qquad', '').replaceAll('\\begin{aligned}', '').replaceAll('\\end{aligned}', '')
+const oneStatement = /^(const [A-Za-z_$][\w$]* = )?await show`[^`\n]*`;?$/
 
 // Blocks of a chapter: { start, end } line ranges of ```js fences, and the display after each
 function blocks(lines) {
@@ -58,6 +64,9 @@ for (const file of args) {
   const lines = (await readFile(file, 'utf8')).split('\n')
   const bs = blocks(lines)
   if (bs.length === 0) { console.log(`${file}: no checks`); continue }
+  const shape = bs.filter(b => !oneStatement.test(b.code.split('\n').filter(l => !l.trim().startsWith('//')).join('\n').trim()))
+  for (const b of shape) console.log(`FAIL ${file}:${b.line}: a block must be one line, \`await show\`…\`\` or \`const name = await show\`…\`\``)
+  if (shape.length) { failures += shape.length; continue }
   const results = bs.map(() => [])
   let current = 0
   const show = async (...a) => {
@@ -103,7 +112,7 @@ for (const file of args) {
       else { failures++; console.log(`FAIL ${where}: no display; kernel TeX:\n${r.tex}`) }
       return
     }
-    if (!norm(b.display.text).includes(norm(r.tex))) {
+    if (!layout(b.display.text).includes(norm(r.tex))) {
       failures++
       console.log(`FAIL ${where}: display does not contain the kernel TeX:\n${r.tex}`)
     } else console.log(`ok   ${where}`)

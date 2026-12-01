@@ -62,12 +62,39 @@ $$
 \sigma'(z) = (1-\sigma (z)) \sigma (z)
 $$
 
+{{< marginnote >}}The first hidden unit, $h_1 = \sigma(w_{11}x_1 + w_{21}x_2)$.{{< /marginnote >}}
+
+```js
+const tdgH1 = await show`LogisticSigmoid[Subscript[w, 11] Subscript[x, 1] + Subscript[w, 21] Subscript[x, 2]]`
+```
+
+$$
+h_1 = \sigma \left(w_{11} x_1+w_{21} x_2\right)
+$$
+
+{{< marginnote >}}The second hidden unit, $h_2$, with the weights $w_{12}, w_{22}$.{{< /marginnote >}}
+
+```js
+const tdgH2 = await show`LogisticSigmoid[Subscript[w, 12] Subscript[x, 1] + Subscript[w, 22] Subscript[x, 2]]`
+```
+
+$$
+h_2 = \sigma \left(w_{12} x_1+w_{22} x_2\right)
+$$
+
+{{< marginnote >}}The network's output $\hat v = \sigma(u_1h_1 + u_2h_2)$, written out in the inputs and all six weights.{{< /marginnote >}}
+
+```js
+const tdgV = await show`LogisticSigmoid[Subscript[u, 1] ${tdgH1} + Subscript[u, 2] ${tdgH2}]`
+```
+
+$$
+\hat v = \sigma \left(\sigma \left(w_{11} x_1+w_{21} x_2\right) u_1+\sigma \left(w_{12} x_1+w_{22} x_2\right) u_2\right)
+$$
+
 {{< marginnote >}}Differentiate the whole network symbolically and subtract the backpropagation formulas $\partial\hat v/\partial u_1 = \hat v(1-\hat v)h_1$ and $\partial\hat v/\partial w_{11} = \hat v(1-\hat v)\,u_1\,h_1(1-h_1)\,x_1$: both differences vanish.{{< /marginnote >}}
 
 ```js
-const tdgNet = await wl`Function[{x1, x2}, LogisticSigmoid[Subscript[u, 1] LogisticSigmoid[Subscript[w, 11] x1 + Subscript[w, 21] x2] + Subscript[u, 2] LogisticSigmoid[Subscript[w, 12] x1 + Subscript[w, 22] x2]]]`
-const tdgV = await wl`${tdgNet}[Subscript[x, 1], Subscript[x, 2]]`
-const tdgH1 = await wl`LogisticSigmoid[Subscript[w, 11] Subscript[x, 1] + Subscript[w, 21] Subscript[x, 2]]`
 await show`Simplify[{D[${tdgV}, Subscript[u, 1]] - ${tdgV} (1 - ${tdgV}) ${tdgH1}, D[${tdgV}, Subscript[w, 11]] - ${tdgV} (1 - ${tdgV}) Subscript[u, 1] ${tdgH1} (1 - ${tdgH1}) Subscript[x, 1]}]`
 ```
 
@@ -168,12 +195,24 @@ quadratic near zero and linear beyond, so that a single surprising transition ca
 
 DQN contains all three elements of the deadly triad of {{< xref "sec:off-deadly-triad" "full" >}}: nonlinear function approximation, bootstrapping, and off-policy data. Do its modifications remove the danger? The symbolic checks below say: they reduce it, but they do not remove it. We first verify the clipping identity, then compare the two gradients one could follow for a linear $\hat q(s, a, \mathbf{w}) = \mathbf{w}^\top \mathbf{x}(s, a)$, and finally run the target network on the two-state counterexample of {{< xref "ch:offpolicy-approx" "full" >}}.
 
-{{< marginnote >}}Differentiate the Huber loss {{< eqref "eq:app-huber" >}} piece by piece.{{< /marginnote >}}
+{{< marginnote >}}The Huber loss {{< eqref "eq:app-huber" >}} of the error $\delta$, written with the branch $-\delta - \frac12$ for $\delta < -1$ separately.{{< /marginnote >}}
 
 ```js
-const huber = await wl`Function[d, Piecewise[{{d^2/2, -1 <= d <= 1}, {d - 1/2, d > 1}}, -d - 1/2]]`
-const dHuber = await wl`D[${huber}[\[Delta]], \[Delta]]`
-await show`${dHuber}`
+const huber = await show`Piecewise[{{\[Delta]^2/2, -1 <= \[Delta] <= 1}, {\[Delta] - 1/2, \[Delta] > 1}}, -\[Delta] - 1/2]`
+```
+
+$$
+L_H(\delta) = \begin{cases}
+ \frac{\delta ^2}{2} & -1\leq \delta \leq 1 \\
+ -\frac{1}{2}+\delta  & \delta >1 \\
+ -\frac{1}{2}-\delta  & \text{True}
+\end{cases}
+$$
+
+{{< marginnote >}}Differentiated piece by piece.{{< /marginnote >}}
+
+```js
+const dHuber = await show`D[${huber}, \[Delta]]`
 ```
 
 $$
@@ -196,15 +235,30 @@ $$
 
 Write $\mathbf{x} = \mathbf{x}(S_t, A_t)$ and $\mathbf{y} = \mathbf{x}(S_{t+1}, a^*)$ for the feature vector of the maximizing next action. With a frozen target the loss is $\frac{1}{2}(r + \gamma \mathbf{w}^{-\top}\mathbf{y} - \mathbf{w}^\top\mathbf{x})^2$; if instead the target is differentiated too, we obtain the residual-gradient loss of {{< xref "ch:offpolicy-approx" "full" >}}.
 
+{{< marginnote >}}The TD error of a linear $\hat q$ with weights $\mathbf{w}$, features $\mathbf{x}$ of the current pair and $\mathbf{y}$ of the maximizing next pair.{{< /marginnote >}}
+
+```js
+const dqnDelta = await show`r + \[Gamma] {Subscript[w, 1], Subscript[w, 2]} . {Subscript[y, 1], Subscript[y, 2]} - {Subscript[w, 1], Subscript[w, 2]} . {Subscript[x, 1], Subscript[x, 2]}`
+```
+
+$$
+\delta = r-w_1 x_1-w_2 x_2+\gamma  \left(w_1 y_1+w_2 y_2\right)
+$$
+
+{{< marginnote >}}The same error with a frozen target: the target network's weights $\mathbf{w}^- = (v_1, v_2)^\top$ replace $\mathbf{w}$ in the bootstrap term only.{{< /marginnote >}}
+
+```js
+const dqnFrozen = await show`r + \[Gamma] {Subscript[v, 1], Subscript[v, 2]} . {Subscript[y, 1], Subscript[y, 2]} - {Subscript[w, 1], Subscript[w, 2]} . {Subscript[x, 1], Subscript[x, 2]}`
+```
+
+$$
+\delta_{\text{frozen}} = r-w_1 x_1-w_2 x_2+\gamma  \left(v_1 y_1+v_2 y_2\right)
+$$
+
 {{< marginnote >}}Negative gradients of the frozen-target loss (first row) and of the full residual loss (second row), evaluated at $\mathbf{w}^- = \mathbf{w}$ and divided by the common TD error $\delta$.{{< /marginnote >}}
 
 ```js
-const dqnW = await wl`{Subscript[w, 1], Subscript[w, 2]}`
-const dqnX = await wl`{Subscript[x, 1], Subscript[x, 2]}`
-const dqnY = await wl`{Subscript[y, 1], Subscript[y, 2]}`
-const dqnWm = await wl`{Subscript[v, 1], Subscript[v, 2]}`
-const dqnDelta = await wl`r + \[Gamma] ${dqnW} . ${dqnY} - ${dqnW} . ${dqnX}`
-await show`Simplify[({-D[(r + \[Gamma] ${dqnWm} . ${dqnY} - ${dqnW} . ${dqnX})^2/2, {${dqnW}}], -D[${dqnDelta}^2/2, {${dqnW}}]} /. Thread[${dqnWm} -> ${dqnW}])/${dqnDelta}]`
+await show`Simplify[({-D[${dqnFrozen}^2/2, {{Subscript[w, 1], Subscript[w, 2]}}], -D[${dqnDelta}^2/2, {{Subscript[w, 1], Subscript[w, 2]}}]} /. {Subscript[v, 1] -> Subscript[w, 1], Subscript[v, 2] -> Subscript[w, 2]})/${dqnDelta}]`
 ```
 
 $$
@@ -218,10 +272,19 @@ $$
 
 The target network turns the update into the semi-gradient $\delta\,\mathbf{x}$ of {{< eqref "eq:app-semigrad-q" >}}, not into a true gradient: the missing term $-\gamma\delta\,\mathbf{y}$ is precisely what the residual-gradient method keeps. So DQN is still a semi-gradient method, and the divergence examples of {{< xref "ch:offpolicy-approx" "full" >}} still apply to it. To see this, take the two states whose estimated values are $w$ and $2w$, with a zero reward on the transition between them, and update only on that transition, as an off-policy distribution may do. Plain semi-gradient TD multiplies $w$ by $1 + \alpha(2\gamma - 1)$ at every step. With a target network, the $C$ inner steps regress $w$ onto the fixed target $2\gamma w^-$:
 
-{{< marginnote >}}Solve the inner recursion $w_{k+1} = w_k + \alpha(2\gamma w^- - w_k)$ from $w_0 = w^-$ for $m$ steps, and give the multiplier $w_m / w^-$ applied at each target refresh, collected in $\gamma$.{{< /marginnote >}}
+{{< marginnote >}}Solve the inner recursion $w_{k+1} = w_k + \alpha(2\gamma w^- - w_k)$ from $w_0 = w^-$ for $m$ steps: $w_m$ is linear in $w^-$, written $w_{\text{-}}$ by the kernel.{{< /marginnote >}}
 
 ```js
-const wInner = await wl`RSolveValue[{y[k + 1] == y[k] + \[Alpha] (2 \[Gamma] Subscript[w, "-"] - y[k]), y[0] == Subscript[w, "-"]}, y[k], k] /. k -> m`
+const wInner = await show`RSolveValue[{y[k + 1] == y[k] + \[Alpha] (2 \[Gamma] Subscript[w, "-"] - y[k]), y[0] == Subscript[w, "-"]}, y[k], k] /. k -> m`
+```
+
+$$
+w_m = -\left(\left(-(1-\alpha )^m-2 \gamma +2 (1-\alpha )^m \gamma \right) w_{\text{-}}\right)
+$$
+
+{{< marginnote >}}The multiplier $w_m / w^-$ applied at each target refresh, collected in $\gamma$.{{< /marginnote >}}
+
+```js
 const wMult = await show`Collect[Simplify[${wInner}/Subscript[w, "-"]], \[Gamma]]`
 ```
 
@@ -296,12 +359,11 @@ How does PUCT allocate visits? If all moves at a node look equally good, so that
 {{< marginnote >}}Equalize $P_1/(1+n_1) = P_2/(1+n_2)$ subject to $n_1 + n_2 = n$; the common factor $c_{\mathrm{puct}}\sqrt{n}$ cancels.{{< /marginnote >}}
 
 ```js
-const puctSol = await wl`Solve[Subscript[P, 1]/(1 + Subscript[n, 1]) == Subscript[P, 2]/(1 + Subscript[n, 2]) && Subscript[n, 1] + Subscript[n, 2] == n, {Subscript[n, 1], Subscript[n, 2]}]`
-await show`${puctSol}`
+const puctSol = await show`Solve[Subscript[P, 1]/(1 + Subscript[n, 1]) == Subscript[P, 2]/(1 + Subscript[n, 2]) && Subscript[n, 1] + Subscript[n, 2] == n, {Subscript[n, 1], Subscript[n, 2]}]`
 ```
 
 $$
-\left\{\left\{n_1\to -\frac{-P_1-n P_1+P_2}{P_1+P_2},n_2\to -\frac{P_1-P_2-n P_2}{P_1+P_2}\right\}\right\}
+(n_1, n_2) = \left\{\left\{n_1\to -\frac{-P_1-n P_1+P_2}{P_1+P_2},n_2\to -\frac{P_1-P_2-n P_2}{P_1+P_2}\right\}\right\}
 $$
 
 {{< marginnote >}}The fraction of visits given to the first move tends to its share of the prior.{{< /marginnote >}}
@@ -413,12 +475,30 @@ In AlphaGo Zero the policy head is $\mathbf{p} = \operatorname{softmax}(\mathbf{
 {{< /thm >}}
 
 {{< details summary="Solution" >}}
-{{< marginnote >}}Gradient of the cross-entropy for three moves, with $\pi_3 = 1 - \pi_1 - \pi_2$, minus $\mathbf{p} - \boldsymbol\pi$.{{< /marginnote >}}
+{{< marginnote >}}The policy head for three moves, $\mathbf{p} = \operatorname{softmax}(\mathbf{h})$.{{< /marginnote >}}
 
 ```js
-const smH = await wl`{Subscript[h, 1], Subscript[h, 2], Subscript[h, 3]}`
-const smPi = await wl`{Subscript[\[Pi], 1], Subscript[\[Pi], 2], 1 - Subscript[\[Pi], 1] - Subscript[\[Pi], 2]}`
-await show`Simplify[D[-${smPi} . Log[Exp[${smH}]/Total[Exp[${smH}]]], {${smH}}] - (Exp[${smH}]/Total[Exp[${smH}]] - ${smPi})]`
+const smP = await show`Exp[{Subscript[h, 1], Subscript[h, 2], Subscript[h, 3]}]/Total[Exp[{Subscript[h, 1], Subscript[h, 2], Subscript[h, 3]}]]`
+```
+
+$$
+\mathbf{p} = \left\{\frac{e^{h_1}}{e^{h_1}+e^{h_2}+e^{h_3}},\frac{e^{h_2}}{e^{h_1}+e^{h_2}+e^{h_3}},\frac{e^{h_3}}{e^{h_1}+e^{h_2}+e^{h_3}}\right\}
+$$
+
+{{< marginnote >}}A search distribution over the three moves, with $\pi_3 = 1 - \pi_1 - \pi_2$.{{< /marginnote >}}
+
+```js
+const smPi = await show`{Subscript[\[Pi], 1], Subscript[\[Pi], 2], 1 - Subscript[\[Pi], 1] - Subscript[\[Pi], 2]}`
+```
+
+$$
+\boldsymbol\pi = \left\{\pi _1,\pi _2,1-\pi _1-\pi _2\right\}
+$$
+
+{{< marginnote >}}Gradient of the cross-entropy $-\boldsymbol\pi^\top\log\mathbf{p}$ in the logits, minus $\mathbf{p} - \boldsymbol\pi$.{{< /marginnote >}}
+
+```js
+await show`Simplify[D[-${smPi} . Log[${smP}], {{Subscript[h, 1], Subscript[h, 2], Subscript[h, 3]}}] - (${smP} - ${smPi})]`
 ```
 
 $$

@@ -77,11 +77,20 @@ Better paths are therefore tested at a rate that depends on how much is at stake
 
 Dyna-Q chooses the pairs for its planning updates uniformly at random. In the maze, early in the second episode, that is almost always wasted: all values but one are zero, and a backup from a zero-valued state to a zero-valued state changes nothing. The useful updates are those *into* states whose values have just changed. After each of them, the predecessors of the updated state become useful in turn. Working backward from changes in this way is **backward focusing**. The order of the updates matters a great deal. On a chain of four states ending in a reward of $1$, a single sweep of exact backups ($\alpha = 1$) in backward order computes every value, while the same sweep in forward order learns only the last one.
 
-{{< marginnote >}}One sweep of one-step backups $V(s) \leftarrow \gamma V(s+1)$ (and $V(4) \leftarrow 1$) on a four-state chain, starting from zeros: first in the order $4, 3, 2, 1$, then in the order $1, 2, 3, 4$.{{< /marginnote >}}
+{{< marginnote >}}One exact backup of state $s$ on a four-state chain: $V(s) \leftarrow \gamma V(s+1)$, except for the last state, whose backup $V(4) \leftarrow 1$ collects the reward.{{< /marginnote >}}
 
 ```js
-const chainSweep = await wl`Function[{order}, Fold[Function[{v, s}, ReplacePart[v, s -> If[s == 4, 1, \[Gamma] v[[s + 1]]]]], {0, 0, 0, 0}, order]]`
-const sweepOrders = await show`{${chainSweep}[{4, 3, 2, 1}], ${chainSweep}[{1, 2, 3, 4}]}`
+const chainBackup = await show`Function[{v, s}, ReplacePart[v, s -> If[s == 4, 1, \[Gamma] v[[s + 1]]]]]`
+```
+
+$$
+\operatorname{backup} = \{v,s\}\mapsto \text{ReplacePart}[v,s\to \text{If}[s=4,1,\gamma  v[[s+1]]]]
+$$
+
+{{< marginnote >}}One sweep of these backups from all-zero values, first in the order $4, 3, 2, 1$, then in the order $1, 2, 3, 4$.{{< /marginnote >}}
+
+```js
+const sweepOrders = await show`{Fold[${chainBackup}, {0, 0, 0, 0}, {4, 3, 2, 1}], Fold[${chainBackup}, {0, 0, 0, 0}, {1, 2, 3, 4}]}`
 ```
 
 $$
@@ -157,11 +166,29 @@ so $\operatorname{Var}\bigl(\frac{1}{t}\sum_jX_j\bigr) = \frac{1}{t^2}\bigl(t\si
 
 ### In Wolfram Language {#sec:plan-wl-sample}
 
-{{< marginnote >}}In terms of the power sums $S_1, S_2$: the covariance of two draws without replacement divided by $\sigma^2$, and the variance of the $t$-sample mean divided by $\sigma^2$. The second is $1/t$ times the finite-population correction $(b-t)/(b-1)$.{{< /marginnote >}}
+{{< marginnote >}}The variance of one sampled successor value, in terms of the power sums $S_1 = \sum_ix_i$ and $S_2 = \sum_ix_i^2$.{{< /marginnote >}}
 
 ```js
-const popVar = await wl`Subscript[S, 2]/b - (Subscript[S, 1]/b)^2`
-const covWo = await wl`(Subscript[S, 1]^2 - Subscript[S, 2])/(b (b - 1)) - (Subscript[S, 1]/b)^2`
+const popVar = await show`Subscript[S, 2]/b - (Subscript[S, 1]/b)^2`
+```
+
+$$
+\sigma^2 = -\frac{S_1^2}{b^2}+\frac{S_2}{b}
+$$
+
+{{< marginnote >}}The covariance of two distinct draws without replacement: the mean of $x_ix_j$ over the $b(b-1)$ ordered pairs $i \ne j$, minus the square of the mean.{{< /marginnote >}}
+
+```js
+const covWo = await show`(Subscript[S, 1]^2 - Subscript[S, 2])/(b (b - 1)) - (Subscript[S, 1]/b)^2`
+```
+
+$$
+\operatorname{Cov}(X_j, X_k) = -\frac{S_1^2}{b^2}+\frac{S_1^2-S_2}{(-1+b) b}
+$$
+
+{{< marginnote >}}Both divided by $\sigma^2$: the covariance, and the variance of the $t$-sample mean. The second is $1/t$ times the finite-population correction $(b-t)/(b-1)$.{{< /marginnote >}}
+
+```js
 const fpc = await show`Simplify[{${covWo}/${popVar}, (t ${popVar} + t (t - 1) ${covWo})/t^2/${popVar}}]`
 ```
 
@@ -169,13 +196,40 @@ $$
 \Bigl(\frac{\operatorname{Cov}(X_j, X_k)}{\sigma^2},\; \frac{\operatorname{Var}\bigl(\frac{1}{t}\sum_jX_j\bigr)}{\sigma^2}\Bigr)_{\text{without replacement}} = \left\{\frac{1}{1-b},\frac{b-t}{(-1+b) t}\right\}
 $$
 
-{{< marginnote >}}A brute-force check for $b = 4$, $t = 2$ with symbolic successor values: average the squared error over all $16$ ordered pairs with replacement and over all $12$ without, and subtract $S^2\frac{b-1}{bt}$ and $S^2\frac{b-t}{bt}$, where $S^2$ is the unnormalized sample variance $\frac{1}{b-1}\sum_i(x_i - \bar x)^2$.{{< /marginnote >}}
+{{< marginnote >}}A brute-force check for $b = 4$, $t = 2$, with symbolic successor values.{{< /marginnote >}}
 
 ```js
-const succVals = await wl`Array[Subscript[x, #] &, 4]`
-const sampleVar = await wl`Total[(${succVals} - Mean[${succVals}])^2]/3`
-const sqErr = await wl`Function[{idx}, (Mean[${succVals}[[idx]]] - Mean[${succVals}])^2]`
-const enumCheck = await show`Simplify[{Mean[${sqErr} /@ Tuples[Range[4], 2]] - ${sampleVar} (4 - 1)/(4*2), Mean[${sqErr} /@ Permutations[Range[4], {2}]] - ${sampleVar} (4 - 2)/(4*2)}]`
+const succVals = await show`Array[Subscript[x, #] &, 4]`
+```
+
+$$
+\mathbf{x} = \left\{x_1,x_2,x_3,x_4\right\}
+$$
+
+{{< marginnote >}}The unnormalized sample variance $S^2 = \frac{1}{b-1}\sum_i(x_i - \bar x)^2$ of a list of values.{{< /marginnote >}}
+
+```js
+const sampleVar = await show`Function[x, Sum[(x[[i]] - Mean[x])^2, {i, Length[x]}]/(Length[x] - 1)]`
+```
+
+$$
+S^2 = x\mapsto \frac{\sum _i^{\text{Length}[x]} (x[[i]]-\text{Mean}[x])^2}{\text{Length}[x]-1}
+$$
+
+{{< marginnote >}}The squared error of the estimate that averages the values at the sampled indices.{{< /marginnote >}}
+
+```js
+const sqErr = await show`Function[{x, idx}, (Mean[x[[idx]]] - Mean[x])^2]`
+```
+
+$$
+\operatorname{err}^2 = \{x,\text{idx}\}\mapsto (\text{Mean}[x[[\text{idx}]]]-\text{Mean}[x])^2
+$$
+
+{{< marginnote >}}The squared error averaged over all $16$ ordered pairs of indices drawn with replacement and over all $12$ drawn without, minus $S^2\frac{b-1}{bt}$ and $S^2\frac{b-t}{bt}$.{{< /marginnote >}}
+
+```js
+const enumCheck = await show`Simplify[{Mean[Map[Function[i, ${sqErr}[${succVals}, i]], Tuples[Range[4], 2]]] - ${sampleVar}[${succVals}] (4 - 1)/(4*2), Mean[Map[Function[i, ${sqErr}[${succVals}, i]], Permutations[Range[4], {2}]]] - ${sampleVar}[${succVals}] (4 - 2)/(4*2)}]`
 ```
 
 $$
@@ -258,15 +312,75 @@ $$
 
 and $(\mathbf{I} - \gamma\mathbf{P}_{\pi'})^{-1} = \sum_k\gamma^k\mathbf{P}_{\pi'}^k$ has nonnegative entries. If the advantages $q_\pi(s, \pi'(s)) - v_\pi(s)$ are nonnegative, so is the gain in value. We check the identity on a general two-state, two-action MDP, in which $\pi$ plays action $1$ everywhere and $\pi'$ switches state $1$ to action $2$.
 
-{{< marginnote >}}Rewards $r_{s,a}$ and probabilities $p_{s,a}$ of moving to state $1$ are free symbols. The display is $v_{\pi'} - v_\pi$ minus the right-hand side of {{< eqref "eq:plan-perf-diff" >}}, whose advantage vector is $(q_\pi(1, 2) - v_\pi(1), 0)$.{{< /marginnote >}}
+{{< marginnote >}}Rewards $r_{s,a}$ and probabilities $p_{s,a}$ of moving to state $1$ are free symbols. Under $\pi$, which plays action $1$ in both states, row $s$ of the transition matrix is $(p_{s,1}, 1 - p_{s,1})$.{{< /marginnote >}}
 
 ```js
-const mdpP = await wl`Function[{s, a}, {Subscript[p, s, a], 1 - Subscript[p, s, a]}]`
-const mdpR = await wl`Function[{s, a}, Subscript[r, s, a]]`
-const vOfPol = await wl`Function[{pol}, Inverse[IdentityMatrix[2] - \[Gamma] Table[${mdpP}[s, pol[[s]]], {s, 2}]] . Table[${mdpR}[s, pol[[s]]], {s, 2}]]`
-const vRollBase = await wl`${vOfPol}[{1, 1}]`
-const qRollBase = await wl`Function[{s, a}, ${mdpR}[s, a] + \[Gamma] ${mdpP}[s, a] . ${vRollBase}]`
-const perfDiff = await show`Simplify[${vOfPol}[{2, 1}] - ${vRollBase} - Inverse[IdentityMatrix[2] - \[Gamma] Table[${mdpP}[s, {2, 1}[[s]]], {s, 2}]] . {${qRollBase}[1, 2] - ${vRollBase}[[1]], 0}]`
+const rollP = await show`{{Subscript[p, 1, 1], 1 - Subscript[p, 1, 1]}, {Subscript[p, 2, 1], 1 - Subscript[p, 2, 1]}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{cc}
+ p_{1,1} & 1-p_{1,1} \\
+ p_{2,1} & 1-p_{2,1} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Under $\pi'$ only the first row changes, to the probabilities of action $2$.{{< /marginnote >}}
+
+```js
+const rollPNew = await show`{{Subscript[p, 1, 2], 1 - Subscript[p, 1, 2]}, {Subscript[p, 2, 1], 1 - Subscript[p, 2, 1]}}`
+```
+
+$$
+\mathbf{P}_{\pi'} = \left(
+\begin{array}{cc}
+ p_{1,2} & 1-p_{1,2} \\
+ p_{2,1} & 1-p_{2,1} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The value $(\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$ of a policy with transition matrix $\mathbf{P}$ and reward vector $\mathbf{r}$.{{< /marginnote >}}
+
+```js
+const vOfPol = await show`Function[{P, r}, Inverse[IdentityMatrix[2] - \[Gamma] P] . r]`
+```
+
+$$
+v = \{P,r\}\mapsto (\text{IdentityMatrix}[2]-\gamma  P)^{-1}.r
+$$
+
+{{< marginnote >}}The value of $\pi$, one state per row.{{< /marginnote >}}
+
+```js
+await show`Column[Simplify[${vOfPol}[${rollP}, {Subscript[r, 1, 1], Subscript[r, 2, 1]}]]]`
+```
+
+$$
+v_\pi = \left(
+\begin{array}{l}
+ \frac{\left(1-\gamma +\gamma  p_{2,1}\right) r_{1,1}-\gamma  \left(-1+p_{1,1}\right) r_{2,1}}{(-1+\gamma ) \left(-1+\gamma  p_{1,1}-\gamma  p_{2,1}\right)} \\
+ \frac{\gamma  p_{2,1} r_{1,1}+\left(1-\gamma  p_{1,1}\right) r_{2,1}}{(-1+\gamma ) \left(-1+\gamma  p_{1,1}-\gamma  p_{2,1}\right)} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The advantage $q_\pi(1, a) - v_\pi(1)$ of taking, in state $1$, an action with reward $r$ and probability $p$ of staying, and then following $\pi$, whose values are $v$.{{< /marginnote >}}
+
+```js
+const advRoll = await show`Function[{v, r, p}, r + \[Gamma] {p, 1 - p} . v - v[[1]]]`
+```
+
+$$
+\operatorname{adv} = \{v,r,p\}\mapsto r+\gamma  \{p,1-p\}.v-v[[1]]
+$$
+
+{{< marginnote >}}$v_{\pi'} - v_\pi$ minus the right-hand side of {{< eqref "eq:plan-perf-diff" >}}, whose advantage vector is $(q_\pi(1, 2) - v_\pi(1), 0)$.{{< /marginnote >}}
+
+```js
+const perfDiff = await show`Simplify[${vOfPol}[${rollPNew}, {Subscript[r, 1, 2], Subscript[r, 2, 1]}] - ${vOfPol}[${rollP}, {Subscript[r, 1, 1], Subscript[r, 2, 1]}] - Inverse[IdentityMatrix[2] - \[Gamma] ${rollPNew}] . {${advRoll}[${vOfPol}[${rollP}, {Subscript[r, 1, 1], Subscript[r, 2, 1]}], Subscript[r, 1, 2], Subscript[p, 1, 2]], 0}]`
 ```
 
 $$
@@ -380,16 +494,26 @@ The analysis of {{< xref "prop:plan-sample-error" "full" >}} assumed that the $b
 {{< details summary="Solution" >}}
 Expanding the square, with $\mathbb{E}[x_ix_j] = \mu^2 + \sigma^2\mathbf{1}(i = j)$, gives $\sigma^2\bigl(1 - 2\sum_ip_i^2 + \sum_ip_i^2\bigr) = \sigma^2(1 - \sum_ip_i^2)$. For $b = 3$ with normal values:
 
-{{< marginnote >}}The expectation $D = \mathbb{E}\bigl[\sum_ip_i(x_i - \sum_jp_jx_j)^2\bigr]$ computed exactly for three normal successor values, with $p_3 = 1 - p_1 - p_2$: first its factored form, then its difference from $\sigma^2(1 - \sum_ip_i^2)$.{{< /marginnote >}}
+{{< marginnote >}}The expectation $D = \mathbb{E}\bigl[\sum_ip_i(x_i - \sum_jp_jx_j)^2\bigr]$ computed exactly for three normal successor values, with $p_3 = 1 - p_1 - p_2$, in factored form.{{< /marginnote >}}
 
 ```js
-const skewVar = await wl`Expectation[Sum[Subscript[p, i] (Subscript[x, i] - Sum[Subscript[p, j] Subscript[x, j], {j, 3}])^2, {i, 3}] /. Subscript[p, 3] -> 1 - Subscript[p, 1] - Subscript[p, 2], {Subscript[x, 1] \[Distributed] NormalDistribution[\[Mu], \[Sigma]], Subscript[x, 2] \[Distributed] NormalDistribution[\[Mu], \[Sigma]], Subscript[x, 3] \[Distributed] NormalDistribution[\[Mu], \[Sigma]]}]`
-const skewCheck = await show`{Factor[${skewVar}], Simplify[${skewVar} - \[Sigma]^2 (1 - Subscript[p, 1]^2 - Subscript[p, 2]^2 - (1 - Subscript[p, 1] - Subscript[p, 2])^2)]}`
+const skewVar = await show`Factor[Expectation[Sum[Subscript[p, i] (Subscript[x, i] - Sum[Subscript[p, j] Subscript[x, j], {j, 3}])^2, {i, 3}] /. Subscript[p, 3] -> 1 - Subscript[p, 1] - Subscript[p, 2], {Subscript[x, 1] \[Distributed] NormalDistribution[\[Mu], \[Sigma]], Subscript[x, 2] \[Distributed] NormalDistribution[\[Mu], \[Sigma]], Subscript[x, 3] \[Distributed] NormalDistribution[\[Mu], \[Sigma]]}]]`
 ```
 
 $$
-\Bigl(D,\; D - \sigma^2\bigl(1 - \textstyle\sum_ip_i^2\bigr)\Bigr) = \left\{-2 \sigma ^2 \left(-p_1+p_1^2-p_2+p_1 p_2+p_2^2\right),0\right\}
+D = -2 \sigma ^2 \left(-p_1+p_1^2-p_2+p_1 p_2+p_2^2\right)
 $$
+
+{{< marginnote >}}Its difference from $\sigma^2(1 - \sum_ip_i^2)$ vanishes identically.{{< /marginnote >}}
+
+```js
+const skewCheck = await show`Simplify[${skewVar} - \[Sigma]^2 (1 - Subscript[p, 1]^2 - Subscript[p, 2]^2 - (1 - Subscript[p, 1] - Subscript[p, 2])^2)]`
+```
+
+$$
+D - \sigma^2\bigl(1 - \textstyle\sum_ip_i^2\bigr) = 0
+$$
+
 
 The uniform case gives $\sigma^2(1 - 1/b)$, the largest possible value. If one successor carries probability $1 - \varepsilon$, the variance is about $2\varepsilon\sigma^2$. Sampling naturally spends its effort on the likely successors, while the expected update still pays for all $b$ of them. Skew therefore *strengthens* the case for sample updates. The error after $t$ samples is $\sigma\sqrt{(1 - \sum_ip_i^2)/t}$ and does not depend on $b$, whereas the cost of the expected update grows with $b$.
 {{< /details >}}
@@ -408,7 +532,7 @@ const bonusFixed = await show`Solve[{Subscript[q, 1] == \[Beta] + \[Gamma] Subsc
 ```
 
 $$
-\left\{\left\{q_1\to -\frac{\beta }{-1+\gamma },v_0\to -\frac{\beta  \gamma }{-1+\gamma }\right\}\right\}
+(q_1, v_0) : \quad \left\{\left\{q_1\to -\frac{\beta }{-1+\gamma },v_0\to -\frac{\beta  \gamma }{-1+\gamma }\right\}\right\}
 $$
 
 In the action-selection variant all planned values stay $0$. The bonus acts only when the agent is already in $s_1$, so nothing draws it toward $s_1$ from $s_0$ or from farther away. Bonuses in updates therefore produce *directed*, multi-step exploration toward untested parts of the world. The price is that the values themselves are distorted, by an amount that grows over time and must be relearned after each test. Bonuses in action selection leave the values honest but explore only locally, one step at a time. This is the same distinction as between optimistic initial values and UCB in {{< xref "ch:bandits" "full" >}}, in a sequential setting.

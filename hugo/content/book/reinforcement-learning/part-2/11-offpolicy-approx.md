@@ -69,10 +69,19 @@ The test singles out the on-policy weighting. If $\mu_\pi$ is stationary for $\m
 
 Take two states with scalar features $1$ and $2$, so their estimates are $w$ and $2w$, and a single deterministic transition from the first to the second with reward $0$. The TD error of that transition is $\delta_t = 0 + \gamma\,2w_t - w_t = (2\gamma - 1)w_t$. The first state has only one action, so $\rho_t = 1$, and the off-policy update multiplies $w$ by a constant.{{< sidenote >}}The example and the next one are due to Tsitsiklis and Van Roy (1996); van Hasselt et al. (2018) use the same two states to open their study of the deadly triad in deep networks.{{< /sidenote >}}{{< cite "tsitsiklis1996" >}}
 
-{{< marginnote >}}One semi-gradient update on the transition from the $w$-state to the $2w$-state: the weight is multiplied by $1 + \alpha(2\gamma - 1)$.{{< /marginnote >}}
+{{< marginnote >}}The semi-gradient update on the transition from the $w$-state to the $2w$-state, with ratio and gradient both $1$, reward $0$ and target $\gamma \cdot 2w$.{{< /marginnote >}}
 
 ```js
-const upd2w = await wl`Function[{w}, w + \[Alpha] 1 (0 + \[Gamma] 2 w - w) 1]`
+const upd2w = await show`Function[{w}, w + \[Alpha] 1 (0 + \[Gamma] 2 w - w) 1]`
+```
+
+$$
+u = \{w\}\mapsto w+\alpha  (0+\gamma  2 w-w)
+$$
+
+{{< marginnote >}}One update multiplies the weight by $1 + \alpha(2\gamma - 1)$.{{< /marginnote >}}
+
+```js
 await show`Factor[${upd2w}[w]]`
 ```
 
@@ -87,7 +96,7 @@ await show`Reduce[0 < \[Alpha] < 1 && 0 <= \[Gamma] <= 1 && Abs[1 + \[Alpha] (2 
 ```
 
 $$
-0<\alpha <1\land \frac{1}{2}<\gamma \leq 1
+\lvert 1 - \alpha + 2\alpha\gamma \rvert > 1 \iff 0<\alpha <1\land \frac{1}{2}<\gamma \leq 1
 $$
 
 Divergence does not depend on how small $\alpha$ is: a smaller step only slows it down. The essential ingredient is that this one transition is updated over and over, while the transitions *out of* the $2w$ state are not. Under $\pi$ they would have to occur, and each one would pull $w$ back down unless it led to a state of still higher value; a promise made by bootstrapping must eventually be paid by rewards. Off-policy, $b$ may wander off with an action $\pi$ never takes, the ratio is zero, and the promise is forgotten. In the language of {{< xref "thm:off-key-matrix" "full" >}}: the $2w$ state receives flow from the first one but is never updated, so its column sum is $-\gamma\,\mu(1) < 0$.
@@ -112,15 +121,24 @@ $$
 
 So $w_{k+1} = \frac{6 - 4\varepsilon}{5}\gamma\,w_k$, which diverges as soon as $\gamma > 5/(6 - 4\varepsilon)$: even a perfect fit at every step does not save dynamic programming from the wrong weighting. The same threshold appears for expected semi-gradient TD. With weights $\mu(1), \mu(2)$ the scalar $A$ of {{< eqref "eq:off-expected-update" >}} is $\mu(1)\cdot 1\cdot(1 - 2\gamma) + \mu(2)\cdot 2\cdot\bigl(2 - 2\gamma(1 - \varepsilon)\bigr)$.
 
-{{< marginnote >}}The scalar $A(\mu_1, \mu_2)$ under uniform weighting and under the on-policy weighting, which visits the second state $1/\varepsilon$ times per episode.{{< /marginnote >}}
+{{< marginnote >}}The scalar $A$ as a function of the weights $m_1, m_2$ of the two states: for each state, its weight times its feature times the coefficient of $w$ in its expected TD error.{{< /marginnote >}}
 
 ```js
-const aChain = await wl`Function[{m1, m2}, m1 (1 - 2 \[Gamma]) + m2 2 (2 - 2 \[Gamma] (1 - \[Epsilon]))]`
+const aChain = await show`Function[{m1, m2}, m1 (1 - 2 \[Gamma]) + m2 2 (2 - 2 \[Gamma] (1 - \[Epsilon]))]`
+```
+
+$$
+A = \{\text{m1},\text{m2}\}\mapsto \text{m1} (1-2 \gamma )+\text{m2} 2 (2-2 \gamma  (1-\epsilon ))
+$$
+
+{{< marginnote >}}$A$ under uniform weighting and under the on-policy weighting, which visits the second state $1/\varepsilon$ times per episode.{{< /marginnote >}}
+
+```js
 await show`{Simplify[${aChain}[1/2, 1/2]], Simplify[${aChain}[\[Epsilon]/(1 + \[Epsilon]), 1/(1 + \[Epsilon])]]}`
 ```
 
 $$
-\left\{\frac{5}{2}+\gamma  (-3+2 \epsilon ),\frac{4+2 \gamma  (-2+\epsilon )+\epsilon }{1+\epsilon }\right\}
+\bigl(A_{\text{uniform}},\ A_{\text{on-policy}}\bigr) = \left\{\frac{5}{2}+\gamma  (-3+2 \epsilon ),\frac{4+2 \gamma  (-2+\epsilon )+\epsilon }{1+\epsilon }\right\}
 $$
 
 Under the uniform weighting $A < 0$ exactly when $\gamma > 5/(6 - 4\varepsilon)$, the same condition; under the on-policy weighting $A = \bigl(4 - 4\gamma + \varepsilon(1 + 2\gamma)\bigr)/(1 + \varepsilon) > 0$ for all $\gamma \in [0, 1]$ and $\varepsilon \in (0, 1]$. The model, the features and the algorithm are identical; only the distribution of updates differs.
@@ -133,30 +151,97 @@ Seven states, two actions, all rewards zero, $\gamma = 0.99$. The *dashed* actio
 
 Everything about this problem looks favorable, yet the weights of semi-gradient TD diverge from almost any start. Because the setting is fully specified we can compute $\mathbf{A}$ of {{< eqref "eq:off-expected-update" >}} exactly and look at the spectrum of the expected-update matrix $-\mathbf{A}$.
 
-{{< marginnote >}}Build $\mathbf{X}$ ($7 \times 8$), $\mathbf{P}_\pi$ and $\mathbf{D} = \mathbf{I}/7$, and factor the characteristic polynomial of $-\mathbf{A}$ symbolically in $\gamma$.{{< /marginnote >}}
+{{< marginnote >}}The feature matrix $\mathbf{X}$, one row $\mathbf{x}(s)^\top$ per state: eight features for seven states.{{< /marginnote >}}
 
 ```js
-const Xb = await wl`Join[Table[2 UnitVector[8, i] + UnitVector[8, 8], {i, 6}], {UnitVector[8, 7] + 2 UnitVector[8, 8]}]`
-const Pb = await wl`ConstantArray[UnitVector[7, 7], 7]`
-const Ab = await wl`Transpose[${Xb}] . (IdentityMatrix[7]/7) . (IdentityMatrix[7] - \[Gamma] ${Pb}) . ${Xb}`
+const Xb = await show`Join[Table[2 UnitVector[8, i] + UnitVector[8, 8], {i, 6}], {UnitVector[8, 7] + 2 UnitVector[8, 8]}]`
+```
+
+$$
+\mathbf{X} = \left(
+\begin{array}{cccccccc}
+ 2 & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 2 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 2 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 2 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 2 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 2 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 & 2 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The target policy's transition matrix: every state goes to state $7$.{{< /marginnote >}}
+
+```js
+const Pb = await show`ConstantArray[UnitVector[7, 7], 7]`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{ccccccc}
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+ 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The key matrix $\mathbf{A} = \mathbf{X}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P}_\pi)\mathbf{X}$ with the uniform behavior weighting $\mathbf{D} = \mathbf{I}/7$.{{< /marginnote >}}
+
+```js
+const Ab = await show`Transpose[${Xb}] . (IdentityMatrix[7]/7) . (IdentityMatrix[7] - \[Gamma] ${Pb}) . ${Xb}`
+```
+
+$$
+\mathbf{A} = \left(
+\begin{array}{cccccccc}
+ \frac{4}{7} & 0 & 0 & 0 & 0 & 0 & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & \frac{4}{7} & 0 & 0 & 0 & 0 & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & 0 & \frac{4}{7} & 0 & 0 & 0 & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & 0 & 0 & \frac{4}{7} & 0 & 0 & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & 0 & 0 & 0 & \frac{4}{7} & 0 & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & 0 & 0 & 0 & 0 & \frac{4}{7} & -\frac{2 \gamma }{7} & \frac{2}{7}-\frac{4 \gamma }{7} \\
+ 0 & 0 & 0 & 0 & 0 & 0 & \frac{1-\gamma }{7} & \frac{2 (1-\gamma )}{7} \\
+ \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2 (1-\gamma )}{7}-\frac{6 \gamma }{7} & \frac{6}{7}+2 \left(\frac{2 (1-\gamma )}{7}-\frac{6 \gamma }{7}\right) \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The characteristic polynomial of $-\mathbf{A}$, factored symbolically in $\gamma$.{{< /marginnote >}}
+
+```js
 await show`Factor[CharacteristicPolynomial[-${Ab}, \[Lambda]]]`
 ```
 
 $$
-\frac{\lambda  (4+7 \lambda )^5 \left(26-26 \gamma +105 \lambda -119 \gamma  \lambda +49 \lambda ^2\right)}{823543}
+\det(\lambda\mathbf{I} + \mathbf{A}) = \frac{\lambda  (4+7 \lambda )^5 \left(26-26 \gamma +105 \lambda -119 \gamma  \lambda +49 \lambda ^2\right)}{823543}
 $$
 
 The factor $\lambda$ belongs to the direction $\mathbf{w} \propto (1, 1, 1, 1, 1, 1, 4, -2)^\top$ that $\mathbf{X}$ maps to zero; five eigenvalues equal $-4/7$ and are harmless. The remaining pair solves $49\lambda^2 + (105 - 119\gamma)\lambda + 26(1 - \gamma) = 0$: its product $26(1 - \gamma)/49$ is positive, so both roots have positive real part as soon as their sum $(119\gamma - 105)/49$ is positive.
 
+{{< marginnote >}}The quadratic factor, whose two roots are the only eigenvalues that can become unstable.{{< /marginnote >}}
+
+```js
+const bairdQuad = await show`49 \[Lambda]^2 + (105 - 119 \[Gamma]) \[Lambda] + 26 (1 - \[Gamma])`
+```
+
+$$
+q(\lambda) = 26 (1-\gamma )+(105-119 \gamma ) \lambda +49 \lambda ^2
+$$
+
 {{< marginnote >}}The exact range of discounts for which the expected semi-gradient TD update on Baird's problem has an unstable mode.{{< /marginnote >}}
 
 ```js
-const bairdQuad = await wl`49 \[Lambda]^2 + (105 - 119 \[Gamma]) \[Lambda] + 26 (1 - \[Gamma])`
 await show`Reduce[0 <= \[Gamma] < 1 && Max[Re[\[Lambda] /. Solve[${bairdQuad} == 0, \[Lambda]]]] > 0, \[Gamma]]`
 ```
 
 $$
-\frac{15}{17}<\gamma <1
+\max\operatorname{Re}\{q = 0\} > 0 \iff \frac{15}{17}<\gamma <1
 $$
 
 {{< marginnote >}}At the book's $\gamma = 0.99$, the distinct eigenvalues of $-\mathbf{A}$: two are positive, so every start with a component along them blows up exponentially.{{< /marginnote >}}
@@ -238,21 +323,87 @@ $$
 
 which vanishes exactly at the TD fixed point $\mathbf{A}\mathbf{w}_{\mathrm{TD}} = \mathbf{b}$, the point where $\mathbf{v} = \Pi\mathbf{B}_\pi\mathbf{v}$. In the on-policy case $\Pi\mathbf{B}_\pi$ is a $\gamma$-contraction in $\lVert\cdot\rVert_\mu$ ($\Pi$ is non-expansive and $\lVert\mathbf{P}_\pi\mathbf{v}\rVert_\mu \le \lVert\mathbf{v}\rVert_\mu$), which is the deeper reason for the bound of {{< xref "thm:vfa-td-bound" "full" >}}. Off-policy, $\lVert\mathbf{P}_\pi\rVert_\mu$ may exceed $1/\gamma$; the projected iteration then expands, exactly as in {{< eqref "eq:off-tvr" >}}, and $\mathbf{w}_{\mathrm{TD}}$, though it still exists when $\mathbf{A}$ is invertible, may be arbitrarily far from $\Pi v_\pi$.
 
-{{< marginnote >}}The two forms of the projected Bellman error agree identically: here for three states, two features and arbitrary weights $\mu_i$ and Bellman errors $\delta_i$.{{< /marginnote >}}
+{{< marginnote >}}The two forms of the projected Bellman error agree identically. A test case: three states and two features.{{< /marginnote >}}
 
 ```js
-const Xg = await wl`{{1, 0}, {1, 1}, {0, 2}}`
-await show`Module[{d = DiagonalMatrix[{Subscript[\[Mu], 1], Subscript[\[Mu], 2], Subscript[\[Mu], 3]}], dl = {Subscript[\[Delta], 1], Subscript[\[Delta], 2], Subscript[\[Delta], 3]}, proj}, proj = ${Xg} . Inverse[Transpose[${Xg}] . d . ${Xg}] . Transpose[${Xg}] . d; Simplify[{proj . proj - proj, (proj . dl) . d . (proj . dl) - (Transpose[${Xg}] . d . dl) . Inverse[Transpose[${Xg}] . d . ${Xg}] . (Transpose[${Xg}] . d . dl)}]]`
+const Xg = await show`{{1, 0}, {1, 1}, {0, 2}}`
 ```
 
 $$
-\left\{\left(
+\mathbf{X} = \left(
+\begin{array}{cc}
+ 1 & 0 \\
+ 1 & 1 \\
+ 0 & 2 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Arbitrary state weights $\mu_i$.{{< /marginnote >}}
+
+```js
+const Dg = await show`DiagonalMatrix[{Subscript[\[Mu], 1], Subscript[\[Mu], 2], Subscript[\[Mu], 3]}]`
+```
+
+$$
+\mathbf{D} = \left(
+\begin{array}{ccc}
+ \mu _1 & 0 & 0 \\
+ 0 & \mu _2 & 0 \\
+ 0 & 0 & \mu _3 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Arbitrary Bellman errors $\delta_i$.{{< /marginnote >}}
+
+```js
+const dg = await show`{Subscript[\[Delta], 1], Subscript[\[Delta], 2], Subscript[\[Delta], 3]}`
+```
+
+$$
+\bar\delta = \left\{\delta _1,\delta _2,\delta _3\right\}
+$$
+
+{{< marginnote >}}The middle factor $\mathbf{C} = \mathbf{X}^\top\mathbf{D}\mathbf{X}$.{{< /marginnote >}}
+
+```js
+const Cg = await show`Transpose[${Xg}] . ${Dg} . ${Xg}`
+```
+
+$$
+\mathbf{C} = \left(
+\begin{array}{cc}
+ \mu _1+\mu _2 & \mu _2 \\
+ \mu _2 & \mu _2+4 \mu _3 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\Pi = \mathbf{X}\mathbf{C}^{-1}\mathbf{X}^\top\mathbf{D}$ is a projection: $\Pi^2 = \Pi$.{{< /marginnote >}}
+
+```js
+await show`With[{p = ${Xg} . Inverse[${Cg}] . Transpose[${Xg}] . ${Dg}}, Simplify[p . p - p]]`
+```
+
+$$
+\Pi^2 - \Pi = \left(
 \begin{array}{ccc}
  0 & 0 & 0 \\
  0 & 0 & 0 \\
  0 & 0 & 0 \\
 \end{array}
-\right),0\right\}
+\right)
+$$
+
+{{< marginnote >}}$\lVert\Pi\bar\delta\rVert_\mu^2$ minus the second form of {{< eqref "eq:off-pbe" >}}.{{< /marginnote >}}
+
+```js
+await show`With[{p = ${Xg} . Inverse[${Cg}] . Transpose[${Xg}] . ${Dg}}, Simplify[(p . ${dg}) . ${Dg} . (p . ${dg}) - (Transpose[${Xg}] . ${Dg} . ${dg}) . Inverse[${Cg}] . (Transpose[${Xg}] . ${Dg} . ${dg})]]`
+```
+
+$$
+\lVert\Pi\bar\delta\rVert_\mu^2 - (\mathbf{X}^\top\mathbf{D}\bar\delta)^\top\mathbf{C}^{-1}(\mathbf{X}^\top\mathbf{D}\bar\delta) = 0
 $$
 
 ## Gradient Descent in the Bellman Error {#sec:off-residual}
@@ -272,15 +423,24 @@ is semi-gradient TD plus the missing term $-\gamma\nabla\hat v(S_{t+1})$. This *
 Episodes start in $A$, move with reward $0$ to $B$ or $C$ with probability $\frac{1}{2}$ each, and then terminate with reward $1$ from $B$ and $0$ from $C$; $\gamma = 1$, on-policy, tabular values $a, b, c$. The true values are $a = \frac{1}{2}$, $b = 1$, $c = 0$.{{< cite "dayan1992" >}}
 {{< /example >}}
 
-{{< marginnote >}}Minimize the mean squared TD error over the two transitions of an episode: the minimizer is not the true value function.{{< /marginnote >}}
+{{< marginnote >}}The mean squared TD error over the two steps of an episode: from $A$ to $B$ or $C$, then from there to termination.{{< /marginnote >}}
 
 ```js
-const tdeSplit = await wl`Function[{a, b, c}, (1/2) ((1/2) (b - a)^2 + (1/2) (c - a)^2) + (1/2) ((1/2) (1 - b)^2 + (1/2) (0 - c)^2)]`
+const tdeSplit = await show`Function[{a, b, c}, (1/2) ((1/2) (b - a)^2 + (1/2) (c - a)^2) + (1/2) ((1/2) (1 - b)^2 + (1/2) (0 - c)^2)]`
+```
+
+$$
+\overline{\mathrm{TDE}} = \{a,b,c\}\mapsto \frac{1}{2} \left(\frac{1}{2} (b-a)^2+\frac{1}{2} (c-a)^2\right)+\frac{1}{2} \left(\frac{1}{2} (1-b)^2+\frac{1}{2} (0-c)^2\right)
+$$
+
+{{< marginnote >}}Its minimum and minimizer: not the true value function.{{< /marginnote >}}
+
+```js
 await show`Minimize[${tdeSplit}[a, b, c], {a, b, c}]`
 ```
 
 $$
-\left\{\frac{1}{16},\left\{a\to \frac{1}{2},b\to \frac{3}{4},c\to \frac{1}{4}\right\}\right\}
+\bigl(\min\overline{\mathrm{TDE}},\ \operatorname{arg\,min}\bigr) = \left\{\frac{1}{16},\left\{a\to \frac{1}{2},b\to \frac{3}{4},c\to \frac{1}{4}\right\}\right\}
 $$
 
 At the true values the TD errors are $\pm\frac{1}{2}$ on the first step and $0$ on the second, a $\overline{\mathrm{TDE}}$ of $\frac{1}{8}$; the values $b = \frac{3}{4}$, $c = \frac{1}{4}$ spread the error as $\pm\frac{1}{4}$ over both steps and achieve $\frac{1}{16}$. Penalizing every TD error produces temporal smoothing, not prediction.
@@ -319,10 +479,19 @@ The Bellman error has no such escape: two processes can generate the same data a
 
 In the first MRP $v_\pi = 0$ is representable and minimizes the $\overline{\mathrm{BE}}$ for every $\gamma$. In the second, with $\mathbf{w} = (a, b)$, the Bellman errors are $\gamma b - a$ at $A$, $-1 + (\gamma - 1)b$ at $B$ and $1 + \gamma a - b$ at $B'$.
 
-{{< marginnote >}}Minimize the $\overline{\mathrm{BE}}$ of the second MRP in closed form.{{< /marginnote >}}
+{{< marginnote >}}The $\overline{\mathrm{BE}}$ of the second MRP: the squared Bellman errors at $A$, $B$ and $B'$, each with weight $\frac{1}{3}$.{{< /marginnote >}}
 
 ```js
-const be2 = await wl`Function[{a, b}, ((\[Gamma] b - a)^2 + (-1 + (\[Gamma] - 1) b)^2 + (1 + \[Gamma] a - b)^2)/3]`
+const be2 = await show`Function[{a, b}, ((\[Gamma] b - a)^2 + (-1 + (\[Gamma] - 1) b)^2 + (1 + \[Gamma] a - b)^2)/3]`
+```
+
+$$
+\overline{\mathrm{BE}} = \{a,b\}\mapsto \frac{1}{3} \left((\gamma  b-a)^2+(-1+(\gamma -1) b)^2+(1+\gamma  a-b)^2\right)
+$$
+
+{{< marginnote >}}Its minimizer, in closed form.{{< /marginnote >}}
+
+```js
 const wBE = await show`Simplify[{a, b} /. First[Solve[{D[${be2}[a, b], a] == 0, D[${be2}[a, b], b] == 0}, {a, b}]]]`
 ```
 
@@ -352,15 +521,24 @@ $$
 
 So the $\overline{\mathrm{BE}}$ minimizer depends on structure that the data do not reveal.{{< sidenote >}}Sutton and Barto give the limit as $(-\frac{1}{2}, 0)^\top$; the computation above gives $(-\frac{1}{3}, \frac{1}{6})^\top$. For every $\gamma < 1$ the $\overline{\mathrm{BE}}$ is a strictly convex quadratic, so its minimizer is unique, and these minimizers converge to $(-\frac{1}{3}, \frac{1}{6})^\top$. At $\gamma = 1$ the objective sees only $w_A - w_B$ and is minimized on the whole line $w_A - w_B = -\frac{1}{2}$, which contains both points; $(-\frac{1}{2}, 0)^\top$ is the minimizer when $w_B$ is held at $0$, in line with the book's remark that the value of $B$ is approximately zero, but it is not the limit.{{< /sidenote >}} The value of $A$ is pulled negative because the deterministic reward $1$ on entering $A$ from $B'$ says that $B'$ should be worth one more than $A$, and $B'$ must share its value with $B$. Contrast the projected Bellman error: $\mathbf{A}$, $\mathbf{b}$ and $\mathbf{C}$ in {{< eqref "eq:off-pbe-ab" >}} are expectations of observables ($\rho_t\mathbf{x}_t(\mathbf{x}_t - \gamma\mathbf{x}_{t+1})^\top$, $\rho_tR_{t+1}\mathbf{x}_t$, $\mathbf{x}_t\mathbf{x}_t^\top$), so the $\overline{\mathrm{PBE}}$ and its minimizer are learnable, and so is the $\overline{\mathrm{TDE}}$.
 
-{{< marginnote >}}The matrix $\mathbf{A}$ computed from each MRP's hidden structure (rows: features, transitions, rewards, $\mu$): they coincide, as they must, being expectations of observables.{{< /marginnote >}}
+{{< marginnote >}}The matrix $\mathbf{A}$ from an MRP's hidden structure: features $\mathbf{X}$, transitions $\mathbf{P}$ and state distribution $\mu$.{{< /marginnote >}}
 
 ```js
-const aOf = await wl`Function[{X, P, mu}, Simplify[Transpose[X] . DiagonalMatrix[mu] . (IdentityMatrix[Length[mu]] - \[Gamma] P) . X]]`
-await show`{${aOf}[IdentityMatrix[2], {{0, 1}, {1/2, 1/2}}, {1/3, 2/3}], ${aOf}[{{1, 0}, {0, 1}, {0, 1}}, {{0, 1/2, 1/2}, {0, 1/2, 1/2}, {1, 0, 0}}, {1/3, 1/3, 1/3}]}`
+const aOf = await show`Function[{X, P, \[Mu]}, Transpose[X] . DiagonalMatrix[\[Mu]] . (IdentityMatrix[Length[\[Mu]]] - \[Gamma] P) . X]`
 ```
 
 $$
-\left\{\left(
+\mathbf{A} = \{X,P,\mu \}\mapsto X^T.\text{DiagonalMatrix}[\mu ].(\text{IdentityMatrix}[\text{Length}[\mu ]]-\gamma  P).X
+$$
+
+{{< marginnote >}}$\mathbf{A}$ for the first and for the second MRP: they coincide, as they must, being expectations of observables.{{< /marginnote >}}
+
+```js
+await show`Simplify[{${aOf}[IdentityMatrix[2], {{0, 1}, {1/2, 1/2}}, {1/3, 2/3}], ${aOf}[{{1, 0}, {0, 1}, {0, 1}}, {{0, 1/2, 1/2}, {0, 1/2, 1/2}, {1, 0, 0}}, {1/3, 1/3, 1/3}]}]`
+```
+
+$$
+(\mathbf{A}_1, \mathbf{A}_2) = \left\{\left(
 \begin{array}{cc}
  \frac{1}{3} & -\frac{\gamma }{3} \\
  -\frac{\gamma }{3} & \frac{2-\gamma }{3} \\
@@ -438,36 +616,98 @@ If $\mathbf{y} = \mathbf{0}$ then $\lambda\mathbf{u} = \mathbf{0}$ with $\lambda
 
 The contrast with semi-gradient TD is the whole point: there, stability needed $\mathbf{A}$ itself to be positive (stable), which the off-policy distribution can destroy; here $\mathbf{A}$ enters only through the block structure, and only its invertibility matters. TDC is usually the faster of the two in practice, but its stability needs the secondary process to be fast enough. Both facts can be seen on the scalar chain of {{< xref "sec:off-tvr" "full" >}}, with $\mathbf{A} = a$ and $\mathbf{C} = c > 0$ scalars.
 
-{{< marginnote >}}The eigenvalues of the scalar GTD2 matrix: for $a \neq 0$, $c, \eta > 0$ their real parts are negative whatever the sign of $a$.{{< /marginnote >}}
+{{< marginnote >}}The scalar GTD2 matrix, $\mathbf{G}_{\mathrm{GTD2}}$ of {{< eqref "eq:off-gtd-ode" >}} with $\mathbf{A} = a$ and $\mathbf{C} = c$.{{< /marginnote >}}
 
 ```js
-const gtd2M = await wl`{{0, a}, {-\[Eta] a, -\[Eta] c}}`
+const gtd2M = await show`{{0, a}, {-\[Eta] a, -\[Eta] c}}`
+```
+
+$$
+\mathbf{G}_{\mathrm{GTD2}} = \left(
+\begin{array}{cc}
+ 0 & a \\
+ -a \eta  & -c \eta  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Its eigenvalues: for $a \neq 0$, $c, \eta > 0$ their real parts are negative whatever the sign of $a$.{{< /marginnote >}}
+
+```js
 await show`Eigenvalues[${gtd2M}]`
 ```
 
 $$
-\left\{\frac{1}{2} \left(-c \eta -\sqrt{-4 a^2 \eta +c^2 \eta ^2}\right),\frac{1}{2} \left(-c \eta +\sqrt{-4 a^2 \eta +c^2 \eta ^2}\right)\right\}
+\operatorname{eig}\mathbf{G}_{\mathrm{GTD2}} = \left\{\frac{1}{2} \left(-c \eta -\sqrt{-4 a^2 \eta +c^2 \eta ^2}\right),\frac{1}{2} \left(-c \eta +\sqrt{-4 a^2 \eta +c^2 \eta ^2}\right)\right\}
 $$
 
-{{< marginnote >}}Trace and determinant of the scalar TDC matrix: it is stable if and only if $a + \eta c > 0$, so a divergent $a < 0$ requires $\eta > -a/c$.{{< /marginnote >}}
+{{< marginnote >}}The scalar TDC matrix, $\mathbf{G}_{\mathrm{TDC}}$ with $\mathbf{A} = a$ and $\mathbf{C} = c$.{{< /marginnote >}}
 
 ```js
-const tdcM = await wl`{{-a, -(c - a)}, {-\[Eta] a, -\[Eta] c}}`
+const tdcM = await show`{{-a, -(c - a)}, {-\[Eta] a, -\[Eta] c}}`
+```
+
+$$
+\mathbf{G}_{\mathrm{TDC}} = \left(
+\begin{array}{cc}
+ -a & a-c \\
+ -a \eta  & -c \eta  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Its trace and determinant: it is stable if and only if $a + \eta c > 0$, so a divergent $a < 0$ requires $\eta > -a/c$.{{< /marginnote >}}
+
+```js
 await show`Simplify[{Tr[${tdcM}], Det[${tdcM}]}]`
 ```
 
 $$
-\left\{-a-c \eta ,a^2 \eta \right\}
+(\operatorname{tr}, \det)\,\mathbf{G}_{\mathrm{TDC}} = \left\{-a-c \eta ,a^2 \eta \right\}
 $$
 
 On Baird's counterexample $\mathbf{C} = \mathbf{X}^\top\mathbf{D}\mathbf{X}$ and $\mathbf{A}$ are singular (rank $7$ in $\mathbb{R}^8$), so one direction is neutral and the theorem applies on the complement; the remaining eigenvalues of $\mathbf{G}_{\mathrm{TDC}}$ have negative real parts.
 
-{{< marginnote >}}The spectrum of the expected TDC dynamics on Baird's problem, $\gamma = 0.99$, $\eta = \beta/\alpha = 10$, summarized: the largest real part, the number of zero eigenvalues (the two null directions of $\mathbf{X}$, one for $\mathbf{w}$ and one for $\mathbf{v}$), and the largest real part among the others.{{< /marginnote >}}
+{{< marginnote >}}The feature second-moment matrix $\mathbf{C} = \mathbf{X}^\top\mathbf{D}\mathbf{X}$ of Baird's problem, of rank $7$.{{< /marginnote >}}
 
 ```js
-const Cb = await wl`Transpose[${Xb}] . (IdentityMatrix[7]/7) . ${Xb}`
-const tdcBaird = await wl`ArrayFlatten[{{-${Ab}, -(${Cb} - Transpose[${Ab}])}, {-\[Eta] ${Ab}, -\[Eta] ${Cb}}}] /. {\[Gamma] -> 99/100, \[Eta] -> 10}`
-await show`With[{ev = Chop[N[Eigenvalues[${tdcBaird}]], 10^-10]}, {Max[Re[ev]], Count[ev, 0], Max[Re[DeleteCases[ev, 0]]]}]`
+const Cb = await show`Transpose[${Xb}] . (IdentityMatrix[7]/7) . ${Xb}`
+```
+
+$$
+\mathbf{C} = \left(
+\begin{array}{cccccccc}
+ \frac{4}{7} & 0 & 0 & 0 & 0 & 0 & 0 & \frac{2}{7} \\
+ 0 & \frac{4}{7} & 0 & 0 & 0 & 0 & 0 & \frac{2}{7} \\
+ 0 & 0 & \frac{4}{7} & 0 & 0 & 0 & 0 & \frac{2}{7} \\
+ 0 & 0 & 0 & \frac{4}{7} & 0 & 0 & 0 & \frac{2}{7} \\
+ 0 & 0 & 0 & 0 & \frac{4}{7} & 0 & 0 & \frac{2}{7} \\
+ 0 & 0 & 0 & 0 & 0 & \frac{4}{7} & 0 & \frac{2}{7} \\
+ 0 & 0 & 0 & 0 & 0 & 0 & \frac{1}{7} & \frac{2}{7} \\
+ \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{2}{7} & \frac{10}{7} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The TDC matrix $\mathbf{G}_{\mathrm{TDC}}$ of {{< eqref "eq:off-gtd-ode" >}}, as a function of the blocks $\mathbf{A}$, $\mathbf{C}$ and the ratio $\eta$.{{< /marginnote >}}
+
+```js
+const gTDC = await show`Function[{A, C, \[Eta]}, ArrayFlatten[{{-A, -(C - Transpose[A])}, {-\[Eta] A, -\[Eta] C}}]]`
+```
+
+$$
+\mathbf{G}_{\mathrm{TDC}} = \{A,C,\eta \}\mapsto \text{ArrayFlatten}\left[\left(
+\begin{array}{cc}
+ -A & -\left(C-A^T\right) \\
+ -\eta  A & -\eta  C \\
+\end{array}
+\right)\right]
+$$
+
+{{< marginnote >}}Its spectrum on Baird's problem, $\gamma = 0.99$, $\eta = \beta/\alpha = 10$, summarized: the largest real part, the number of zero eigenvalues (the two null directions of $\mathbf{X}$, one for $\mathbf{w}$ and one for $\mathbf{v}$), and the largest real part among the others.{{< /marginnote >}}
+
+```js
+await show`With[{ev = Chop[N[Eigenvalues[${gTDC}[${Ab} /. \[Gamma] -> 99/100, ${Cb}, 10]]], 10^-10]}, {Max[Re[ev]], Count[ev, 0], Max[Re[DeleteCases[ev, 0]]]}]`
 ```
 
 $$
@@ -508,7 +748,7 @@ const fB = await show`Simplify[ConstantArray[1/7, 7] . Inverse[IdentityMatrix[7]
 ```
 
 $$
-\left\{\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1+6 \gamma }{7-7 \gamma }\right\}
+\mathbf{f}^\top = \left\{\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1}{7},\frac{1+6 \gamma }{7-7 \gamma }\right\}
 $$
 
 {{< marginnote >}}Column sums under the emphatic weighting are $\mu \circ \mathbf{i} = \frac{1}{7}$; under the behavior weighting the seventh is $\frac{1}{7} - \gamma$.{{< /marginnote >}}
@@ -518,7 +758,7 @@ await show`Simplify[{${fB} . (IdentityMatrix[7] - \[Gamma] ${Pb}), ConstantArray
 ```
 
 $$
-\left(
+\begin{pmatrix}\mathbf{f}^\top \\ \mu^\top\end{pmatrix}(\mathbf{I} - \gamma\mathbf{P}_\pi) = \left(
 \begin{array}{ccccccc}
  \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} \\
  \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7} & \frac{1}{7}-\gamma  \\
@@ -526,15 +766,14 @@ $$
 \right)
 $$
 
-{{< marginnote >}}The spectrum of the expected emphatic update $-\mathbf{X}^\top\operatorname{diag}(\mathbf{f})(\mathbf{I} - \gamma\mathbf{P}_\pi)\mathbf{X}$ on Baird's problem: one zero (the null direction of $\mathbf{X}$), all others with negative real part for every $\gamma < 1$.{{< /marginnote >}}
+{{< marginnote >}}The spectrum of the expected emphatic update $-\mathbf{A}_\mathbf{f} = -\mathbf{X}^\top\operatorname{diag}(\mathbf{f})(\mathbf{I} - \gamma\mathbf{P}_\pi)\mathbf{X}$ on Baird's problem, through its characteristic polynomial: one zero (the null direction of $\mathbf{X}$), all others with negative real part for every $\gamma < 1$.{{< /marginnote >}}
 
 ```js
-const AeB = await wl`Transpose[${Xb}] . DiagonalMatrix[${fB}] . (IdentityMatrix[7] - \[Gamma] ${Pb}) . ${Xb}`
-await show`Factor[CharacteristicPolynomial[-${AeB}, \[Lambda]]]`
+await show`Factor[CharacteristicPolynomial[-Transpose[${Xb}] . DiagonalMatrix[${fB}] . (IdentityMatrix[7] - \[Gamma] ${Pb}) . ${Xb}, \[Lambda]]]`
 ```
 
 $$
-\frac{\lambda  (4+7 \lambda )^5 \left(26+156 \gamma +105 \lambda +126 \gamma  \lambda +49 \lambda ^2\right)}{823543}
+\det(\lambda\mathbf{I} + \mathbf{A}_\mathbf{f}) = \frac{\lambda  (4+7 \lambda )^5 \left(26+156 \gamma +105 \lambda +126 \gamma  \lambda +49 \lambda ^2\right)}{823543}
 $$
 
 So emphatic TD converges on Baird's problem in expectation ({{< xref "fig:off-baird" "full" >}}, right). In practice it is another matter. The weight of state $7$ relative to its frequency is $f(7)/\mu(7) = (1 + 6\gamma)/(1 - \gamma) \approx 694$ at $\gamma = 0.99$, and it is delivered by products of ratios that are $7$ or $0$: the followon trace is almost always small and occasionally enormous. Its variance is so large that sampled runs on this problem are erratic, although the method is convergent in theory.{{< sidenote >}}Full convergence proofs for emphatic TD, with traces and state-dependent $\lambda$, are due to Yu (2015); Hallak et al. (2016) analyzed its variance and proposed a bounded variant.{{< /sidenote >}}{{< cite "yu2015,hallak2016" >}}
@@ -581,15 +820,29 @@ In the chain of {{< xref "sec:off-tvr" "full" >}}, compute the episodic on-polic
 {{< details summary="Solution" >}}
 With $\mathbf{P}_\pi = \begin{pmatrix}0 & 1 \\ 0 & 1 - \varepsilon\end{pmatrix}$ (the missing mass is termination) and $\eta = (1, 1/\varepsilon)$, normalized to $\mathbf{m} = (\varepsilon, 1)/(1 + \varepsilon)$, the column sums are $\mathbf{m}^\top(\mathbf{I} - \gamma\mathbf{P}_\pi)$.
 
-{{< marginnote >}}Column sums of the key matrix for the on-policy weighting and for the uniform weighting.{{< /marginnote >}}
+{{< marginnote >}}The chain's $\mathbf{P}_\pi$, substochastic because of termination.{{< /marginnote >}}
 
 ```js
-const Pchain = await wl`{{0, 1}, {0, 1 - \[Epsilon]}}`
+const Pchain = await show`{{0, 1}, {0, 1 - \[Epsilon]}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{cc}
+ 0 & 1 \\
+ 0 & 1-\epsilon  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Column sums of the key matrix for the on-policy weighting (first row) and for the uniform weighting (second row).{{< /marginnote >}}
+
+```js
 await show`Simplify[{({\[Epsilon], 1}/(1 + \[Epsilon])) . (IdentityMatrix[2] - \[Gamma] ${Pchain}), {1/2, 1/2} . (IdentityMatrix[2] - \[Gamma] ${Pchain})}]`
 ```
 
 $$
-\left(
+\begin{pmatrix}\mathbf{m}^\top \\ \tfrac{1}{2}\mathbf{1}^\top\end{pmatrix}(\mathbf{I} - \gamma\mathbf{P}_\pi) = \left(
 \begin{array}{cc}
  \frac{\epsilon }{1+\epsilon } & \frac{1-\gamma }{1+\epsilon } \\
  \frac{1}{2} & \frac{1}{2} (1+\gamma  (-2+\epsilon )) \\
@@ -607,16 +860,59 @@ Show that for fixed $\mathbf{w}$ the function $L(\mathbf{w}, \mathbf{v}) = \math
 {{< details summary="Solution" >}}
 $L$ is strictly concave in $\mathbf{v}$ because $\mathbf{C}$ is positive definite; $\nabla_\mathbf{v}L = \mathbf{b} - \mathbf{A}\mathbf{w} - \mathbf{C}\mathbf{v}$ vanishes at $\mathbf{v}^*$. In two dimensions with symbolic entries:
 
-{{< marginnote >}}Maximize $L$ over $\mathbf{v} \in \mathbb{R}^2$ for a symmetric positive definite $\mathbf{C}$ and compare with half the $\overline{\mathrm{PBE}}$ written with $\mathbf{g} = \mathbf{b} - \mathbf{A}\mathbf{w}$.{{< /marginnote >}}
+{{< marginnote >}}A symbolic $\mathbf{g} = \mathbf{b} - \mathbf{A}\mathbf{w}$ in $\mathbb{R}^2$.{{< /marginnote >}}
 
 ```js
-const gS = await wl`{Subscript[g, 1], Subscript[g, 2]}`
-const cS = await wl`{{Subscript[c, 11], Subscript[c, 12]}, {Subscript[c, 12], Subscript[c, 22]}}`
-await show`Module[{v1, v2, sol}, sol = Solve[Thread[D[{v1, v2} . ${gS} - (1/2) {v1, v2} . ${cS} . {v1, v2}, {{v1, v2}}] == 0], {v1, v2}]; Simplify[({v1, v2} . ${gS} - (1/2) {v1, v2} . ${cS} . {v1, v2} /. First[sol]) - (1/2) ${gS} . Inverse[${cS}] . ${gS}]]`
+const gS = await show`{Subscript[g, 1], Subscript[g, 2]}`
 ```
 
 $$
-0
+\mathbf{g} = \left\{g_1,g_2\right\}
+$$
+
+{{< marginnote >}}A symmetric $\mathbf{C}$.{{< /marginnote >}}
+
+```js
+const cS = await show`{{Subscript[c, 11], Subscript[c, 12]}, {Subscript[c, 12], Subscript[c, 22]}}`
+```
+
+$$
+\mathbf{C} = \left(
+\begin{array}{cc}
+ c_{11} & c_{12} \\
+ c_{12} & c_{22} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$L$ for fixed $\mathbf{w}$, as a function of $\mathbf{v}$ with $\mathbf{g}$ and $\mathbf{C}$ as parameters.{{< /marginnote >}}
+
+```js
+const lagr = await show`Function[{v, g, C}, v . g - (1/2) v . C . v]`
+```
+
+$$
+L = \{v,g,C\}\mapsto v.g-\frac{v.C.v}{2}
+$$
+
+{{< marginnote >}}The stationary point of $L$ in $\mathbf{v}$, which is $\mathbf{v}^* = \mathbf{C}^{-1}\mathbf{g}$.{{< /marginnote >}}
+
+```js
+const vStar = await show`Simplify[{Subscript[v, 1], Subscript[v, 2]} /. First[Solve[Thread[D[${lagr}[{Subscript[v, 1], Subscript[v, 2]}, ${gS}, ${cS}], {{Subscript[v, 1], Subscript[v, 2]}}] == 0], {Subscript[v, 1], Subscript[v, 2]}]]]`
+```
+
+$$
+\mathbf{v}^* = \left\{\frac{-c_{22} g_1+c_{12} g_2}{c_{12}^2-c_{11} c_{22}},\frac{c_{12} g_1-c_{11} g_2}{c_{12}^2-c_{11} c_{22}}\right\}
+$$
+
+{{< marginnote >}}The maximum value minus half the $\overline{\mathrm{PBE}}$, $\frac{1}{2}\mathbf{g}^\top\mathbf{C}^{-1}\mathbf{g}$.{{< /marginnote >}}
+
+```js
+await show`Simplify[${lagr}[${vStar}, ${gS}, ${cS}] - (1/2) ${gS} . Inverse[${cS}] . ${gS}]`
+```
+
+$$
+L(\mathbf{v}^*) - \tfrac{1}{2}\mathbf{g}^\top\mathbf{C}^{-1}\mathbf{g} = 0
 $$
 
 The gradients are $\nabla_\mathbf{v}L = \mathbf{b} - \mathbf{A}\mathbf{w} - \mathbf{C}\mathbf{v} = \mathbb{E}[\rho_t(\delta_t - \mathbf{v}^\top\mathbf{x}_t)\mathbf{x}_t]$, the expected $\mathbf{v}$-update divided by $\beta$, and $-\nabla_\mathbf{w}L = \mathbf{A}^\top\mathbf{v} = \mathbb{E}[\rho_t(\mathbf{x}_t - \gamma\mathbf{x}_{t+1})\mathbf{x}_t^\top]\mathbf{v}$, the expected $\mathbf{w}$-update divided by $\alpha$.
@@ -629,16 +925,29 @@ Show that on Baird's counterexample the expected TDC dynamics are *not* stable f
 {{< details summary="Solution" >}}
 By the scalar computation of {{< xref "sec:off-gtd" "full" >}}, TDC needs the secondary process to be fast where $\mathbf{A}$ has an unstable direction; so try a small $\eta$.
 
-{{< marginnote >}}Largest real part of the spectra of $\mathbf{G}_{\mathrm{TDC}}$ and $\mathbf{G}_{\mathrm{GTD2}}$ on Baird's problem at $\eta = 1/10$.{{< /marginnote >}}
+{{< marginnote >}}The GTD2 matrix $\mathbf{G}_{\mathrm{GTD2}}$ of {{< eqref "eq:off-gtd-ode" >}}, as a function of $\mathbf{A}$, $\mathbf{C}$ and $\eta$.{{< /marginnote >}}
 
 ```js
-const tdcSlow = await wl`ArrayFlatten[{{-${Ab}, -(${Cb} - Transpose[${Ab}])}, {-\[Eta] ${Ab}, -\[Eta] ${Cb}}}] /. {\[Gamma] -> 99/100, \[Eta] -> 1/10}`
-const gtdSlow = await wl`ArrayFlatten[{{0 ${Ab}, Transpose[${Ab}]}, {-\[Eta] ${Ab}, -\[Eta] ${Cb}}}] /. {\[Gamma] -> 99/100, \[Eta] -> 1/10}`
-await show`Chop[{Max[Re[N[Eigenvalues[${tdcSlow}]]]], Max[Re[N[Eigenvalues[${gtdSlow}]]]]}, 10^-10]`
+const gGTD2 = await show`Function[{A, C, \[Eta]}, ArrayFlatten[{{0 A, Transpose[A]}, {-\[Eta] A, -\[Eta] C}}]]`
 ```
 
 $$
-\{0.0388161,0\}
+\mathbf{G}_{\mathrm{GTD2}} = \{A,C,\eta \}\mapsto \text{ArrayFlatten}\left[\left(
+\begin{array}{cc}
+ 0 A & A^T \\
+ -\eta  A & -\eta  C \\
+\end{array}
+\right)\right]
+$$
+
+{{< marginnote >}}Largest real part of the spectra of $\mathbf{G}_{\mathrm{TDC}}$ and $\mathbf{G}_{\mathrm{GTD2}}$ on Baird's problem at $\gamma = 0.99$ and $\eta = 1/10$.{{< /marginnote >}}
+
+```js
+await show`Chop[{Max[Re[N[Eigenvalues[${gTDC}[${Ab} /. \[Gamma] -> 99/100, ${Cb}, 1/10]]]]], Max[Re[N[Eigenvalues[${gGTD2}[${Ab} /. \[Gamma] -> 99/100, ${Cb}, 1/10]]]]]}, 10^-10]`
+```
+
+$$
+\bigl(\max\operatorname{Re}\operatorname{eig}\mathbf{G}_{\mathrm{TDC}},\ \max\operatorname{Re}\operatorname{eig}\mathbf{G}_{\mathrm{GTD2}}\bigr) = \{0.0388161,0\}
 $$
 
 With $\eta = 0.1$ TDC has an unstable mode, while GTD2's largest real part is $0$ (only the neutral directions of the singular $\mathbf{A}$ and $\mathbf{C}$), as {{< xref "thm:off-gtd2-stable" "full" >}} predicts on the complement of the null space. This is why TDC is run with $\beta$ larger than $\alpha$ (the experiments in {{< xref "fig:off-baird" "full" >}} use $\eta = 10$).
@@ -658,7 +967,7 @@ await show`Expand[{(w - 1)^2, (1/2) (w - 0)^2 + (1/2) (w - 2)^2, (1/2) (0 - w)^2
 ```
 
 $$
-\left\{1-2 w+w^2,2-2 w+w^2,2-2 w+w^2,2-2 w+w^2\right\}
+\bigl(\overline{\mathrm{VE}}_{1, 2},\ \overline{\mathrm{RE}}_{1, 2}\bigr) = \left\{1-2 w+w^2,2-2 w+w^2,2-2 w+w^2,2-2 w+w^2\right\}
 $$
 
 $\overline{\mathrm{VE}}_2 - \overline{\mathrm{VE}}_1 = 1$ for all $w$, the variance $\mathbb{E}[(G_t - v_\pi(S_t))^2]$ is $1$ in the first and $0$ in the second, and $\overline{\mathrm{RE}} = w^2 - 2w + 2$ in both: every objective is minimized at $w = 1$.

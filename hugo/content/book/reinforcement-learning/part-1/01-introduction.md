@@ -88,12 +88,53 @@ Two features deserve emphasis. The player has a model of *the game* (it can fore
 
 Tabular methods need one entry per state, so it is worth knowing how many there are. The kernel can enumerate every position reachable from the empty board under the rules (X moves first, play stops at a win or a full board) and count those that follow a move of X, the afterstates our player evaluates.
 
-{{< marginnote >}}Breadth-first generation of all legal positions, as vectors of nine entries in $\{1, -1, 0\}$ for X, O and empty: the number of positions and the number of X-afterstates (one more X than O).{{< /marginnote >}}
+{{< marginnote >}}The eight winning lines (three rows, three columns, two diagonals), as triples of cell indices; cells are numbered $1$ to $9$ row by row.{{< /marginnote >}}
 
 ```js
-const tttReach = await wl`Function[{}, With[{lines = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}, {1, 4, 7}, {2, 5, 8}, {3, 6, 9}, {1, 5, 9}, {3, 5, 7}}}, With[{succ = Function[b, If[AnyTrue[lines, Function[l, Abs[Total[b[[l]]]] == 3]] || FreeQ[b, 0], {}, Map[Function[i, ReplacePart[b, i -> If[Total[b] == 0, 1, -1]]], Flatten[Position[b, 0]]]]]}, Union @@ NestList[Function[s, Union[Flatten[Map[succ, s], 1]]], {ConstantArray[0, 9]}, 9]]]]`
-const tttAll = await wl`${tttReach}[]`
-await show`{Length[${tttAll}], Count[${tttAll}, b_ /; Total[b] == 1]}`
+const tttLines = await show`{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}, {1, 4, 7}, {2, 5, 8}, {3, 6, 9}, {1, 5, 9}, {3, 5, 7}}`
+```
+
+$$
+L = \left(
+\begin{array}{ccc}
+ 1 & 2 & 3 \\
+ 4 & 5 & 6 \\
+ 7 & 8 & 9 \\
+ 1 & 4 & 7 \\
+ 2 & 5 & 8 \\
+ 3 & 6 & 9 \\
+ 1 & 5 & 9 \\
+ 3 & 5 & 7 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}A board is a vector of nine entries in $\{1, -1, 0\}$ for X, O and empty. Its successors, given the list $L$ of lines: none if some line sums to $\pm 3$ (a win) or the board is full; otherwise one board per empty cell, filled by X ($1$) when the two counts are equal and by O ($-1$) otherwise.{{< /marginnote >}}
+
+```js
+const tttSucc = await show`Function[{b, L}, If[AnyTrue[L, Function[l, Abs[Total[b[[l]]]] == 3]] || FreeQ[b, 0], {}, Map[Function[i, ReplacePart[b, i -> If[Total[b] == 0, 1, -1]]], Flatten[Position[b, 0]]]]]`
+```
+
+$$
+\begin{aligned}
+\operatorname{succ} = {} & \{b,L\}\mapsto \text{If}[\text{AnyTrue}[L,l\mapsto | \text{Total}[b[[l]]]| =3]\lor \text{FreeQ}[b,0], \\ &\qquad \{\},(i\mapsto \text{ReplacePart}[b,i\to \text{If}[\text{Total}[b]=0,1,-1]]) \\ &\qquad \text{/@}\text{Flatten}[\text{Position}[b,0]]]
+\end{aligned}
+$$
+
+{{< marginnote >}}Breadth-first generation from the empty board: the number of distinct positions after $0, 1, \dots, 9$ moves.{{< /marginnote >}}
+
+```js
+const tttPlies = await show`Map[Length, NestList[Function[s, Union[Flatten[Map[Function[b, ${tttSucc}[b, ${tttLines}]], s], 1]]], {ConstantArray[0, 9]}, 9]]`
+```
+
+$$
+\bigl(\#\text{positions after } k \text{ moves}\bigr)_{k = 0}^{9} = \{1,9,72,252,756,1260,1520,1140,390,78\}
+$$
+
+{{< marginnote >}}All positions, and the X-afterstates among them: those after an odd number of moves, which have one more X than O.{{< /marginnote >}}
+
+```js
+await show`{Total[${tttPlies}], Total[${tttPlies}[[2 ;; ;; 2]]]}`
 ```
 
 $$
@@ -132,21 +173,44 @@ The real algorithm updates one sampled state at a time, with sampled successors;
 
 Consider two nonterminal afterstates $a \to b$. From $a$, the opponent blunders with probability $p$ and our greedy reply wins; otherwise our greedy reply leads to $b$. From $b$ the opponent blunders with probability $q$ and we win; otherwise the game is drawn. The expected update is a map of the pair $(V_a, V_b)$.
 
-{{< marginnote >}}Solve for the fixed point of the expected TD update: it is the winning probability of the greedy policy, $V_b = q$ and $V_a = p + (1-p)q$.{{< /marginnote >}}
+{{< marginnote >}}The expected TD update $U$ of the pair $(V_a, V_b)$: $a$ is pulled toward $p \cdot 1 + (1-p)V_b$, and $b$ toward $q \cdot 1 + (1 - q) \cdot 0$.{{< /marginnote >}}
 
 ```js
-const ttExpected = await wl`Function[{va, vb}, {va + \[Alpha] (p + (1 - p) vb - va), vb + \[Alpha] (q - vb)}]`
+const ttExpected = await show`Function[{va, vb}, {va + \[Alpha] (p + (1 - p) vb - va), vb + \[Alpha] (q - vb)}]`
+```
+
+$$
+U = \{\text{va},\text{vb}\}\mapsto \{\text{va}+\alpha  (p+(1-p) \text{vb}-\text{va}),\text{vb}+\alpha  (q-\text{vb})\}
+$$
+
+{{< marginnote >}}Its fixed point is the winning probability of the greedy policy, $V_b = q$ and $V_a = p + (1-p)q$.{{< /marginnote >}}
+
+```js
 const ttFixed = await show`Solve[${ttExpected}[Subscript[V, a], Subscript[V, b]] == {Subscript[V, a], Subscript[V, b]}, {Subscript[V, a], Subscript[V, b]}]`
 ```
 
 $$
-\left\{\left\{V_a\to p+q-p q,V_b\to q\right\}\right\}
+(V_a, V_b) = \left\{\left\{V_a\to p+q-p q,V_b\to q\right\}\right\}
 $$
 
-{{< marginnote >}}The iteration matrix $\mathbf{M} = (1-\alpha)\mathbf{I} + \alpha\mathbf{P}$ has the single eigenvalue $1 - \alpha$, whatever the opponent.{{< /marginnote >}}
+{{< marginnote >}}The iteration matrix $\mathbf{M} = (1-\alpha)\mathbf{I} + \alpha\mathbf{P}$, with $\mathbf{P}$ strictly upper triangular because $b$ never leads back to $a$.{{< /marginnote >}}
 
 ```js
-const ttM = await wl`(1 - \[Alpha]) IdentityMatrix[2] + \[Alpha] {{0, 1 - p}, {0, 0}}`
+const ttM = await show`(1 - \[Alpha]) IdentityMatrix[2] + \[Alpha] {{0, 1 - p}, {0, 0}}`
+```
+
+$$
+\mathbf{M} = \left(
+\begin{array}{cc}
+ 1-\alpha  & (1-p) \alpha  \\
+ 0 & 1-\alpha  \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\mathbf{M}$ has the single eigenvalue $1 - \alpha$, whatever the opponent.{{< /marginnote >}}
+
+```js
 await show`Eigenvalues[${ttM}]`
 ```
 
@@ -235,15 +299,47 @@ Against a fixed opponent the environment is stationary and the values converge t
 {{< details summary="Solution" >}}
 Store one value per *equivalence class* of positions (map each board to a canonical representative before looking up or updating $V$). Every update then improves the estimate of up to eight positions at once, the table is about eight times smaller, and learning is correspondingly faster: this is the simplest instance of generalization, which {{< xref "ch:vfa" "full" >}} develops with function approximation. But the values we learn are winning probabilities *against this opponent*. If the opponent's behavior is not symmetric (say it always blocks threats on the left column but misses them on the right), two symmetric positions have different true values, and tying them together introduces bias: the learner would average the two and could no longer exploit the asymmetry. Symmetry of the rules does not imply symmetry of the values; only symmetry of the whole environment, opponent included, does.
 
-{{< marginnote >}}Map each legal position to the lexicographically smallest of its eight images under the symmetries of the square, and count the distinct canonical forms (the first entry checks that the eight symmetries are distinct).{{< /marginnote >}}
+{{< marginnote >}}The eight symmetries of the square as permutations of the cells: the identity, the two reflections and the half-turn, each composed with the transposition.{{< /marginnote >}}
 
 ```js
-await show`With[{m = Partition[Range[9], 3]}, With[{perms = Flatten /@ Flatten[Table[f[g[m]], {g, {Identity, Transpose}}, {f, {Identity, Reverse, Map[Reverse], Composition[Reverse, Map[Reverse]]}}], 1]}, {Length[Union[perms]], Length[Union[Map[Function[b, First[Sort[Map[Function[p, b[[p]]], perms]]]], ${tttAll}]]]}]]`
+const tttPerms = await show`Flatten /@ Flatten[Table[f[g[Partition[Range[9], 3]]], {g, {Identity, Transpose}}, {f, {Identity, Reverse, Map[Reverse], Composition[Reverse, Map[Reverse]]}}], 1]`
 ```
 
 $$
-(\#\text{symmetries},\ \#\text{classes}) = \{8,765\}
+\bigl(\sigma(1), \dots, \sigma(9)\bigr)_{\sigma} = \left(
+\begin{array}{ccccccccc}
+ 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+ 7 & 8 & 9 & 4 & 5 & 6 & 1 & 2 & 3 \\
+ 3 & 2 & 1 & 6 & 5 & 4 & 9 & 8 & 7 \\
+ 9 & 8 & 7 & 6 & 5 & 4 & 3 & 2 & 1 \\
+ 1 & 4 & 7 & 2 & 5 & 8 & 3 & 6 & 9 \\
+ 3 & 6 & 9 & 2 & 5 & 8 & 1 & 4 & 7 \\
+ 7 & 4 & 1 & 8 & 5 & 2 & 9 & 6 & 3 \\
+ 9 & 6 & 3 & 8 & 5 & 2 & 7 & 4 & 1 \\
+\end{array}
+\right)
 $$
+
+{{< marginnote >}}The eight permutations are distinct, so the group of the square acts with eight elements.{{< /marginnote >}}
+
+```js
+await show`Length[Union[${tttPerms}]]`
+```
+
+$$
+\#\text{symmetries} = 8
+$$
+
+{{< marginnote >}}Map every legal position to the lexicographically smallest of its eight images and count the distinct canonical forms: the classes a symmetric table needs.{{< /marginnote >}}
+
+```js
+await show`Length[Union[Map[Function[b, First[Sort[Map[Function[p, b[[p]]], ${tttPerms}]]]], Union @@ NestList[Function[s, Union[Flatten[Map[Function[b, ${tttSucc}[b, ${tttLines}]], s], 1]]], {ConstantArray[0, 9]}, 9]]]]`
+```
+
+$$
+\#\text{classes} = 765
+$$
+
 
 Symmetry reduces the $5478$ positions of {{< xref "sec:intro-table-size" "full" >}} to $765$ classes, a factor close to the ideal eight (positions with symmetries of their own, such as the empty board, have fewer than eight distinct images).
 {{< /details >}}

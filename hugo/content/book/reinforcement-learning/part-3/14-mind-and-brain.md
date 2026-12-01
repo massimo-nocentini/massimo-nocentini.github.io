@@ -80,11 +80,30 @@ $$
 w_A(n) = R-R (1-\alpha )^n
 $$
 
-{{< marginnote >}}One Rescorla–Wagner step on the compound AX, applied to symbolic strengths: the difference $w_A - w_X$ changes by $0$, and the sum's distance from $R$ is multiplied by $1 - 2\alpha$ (both residuals vanish).{{< /marginnote >}}
+{{< marginnote >}}One Rescorla–Wagner step {{< eqref "eq:brain-rw" >}} as a pure function of the strengths $\mathbf{w}$, the features $\mathbf{x}$ of the trial and the US magnitude $r$.{{< /marginnote >}}
 
 ```js
-const rw = await wl`Function[{w, x, r}, w + \[Alpha] (r - w . x) x]`
-const blockInv = await show`Simplify[{${rw}[{Subscript[w, A], Subscript[w, X]}, {1, 1}, R] . {1, -1} - (Subscript[w, A] - Subscript[w, X]), ${rw}[{Subscript[w, A], Subscript[w, X]}, {1, 1}, R] . {1, 1} - R - (1 - 2 \[Alpha]) (Subscript[w, A] + Subscript[w, X] - R)}]`
+const rw = await show`Function[{w, x, r}, w + \[Alpha] (r - w . x) x]`
+```
+
+$$
+\operatorname{RW} = \{w,x,r\}\mapsto w+\alpha  (r-w.x) x
+$$
+
+{{< marginnote >}}The step applied to symbolic strengths on a compound AX trial: both components receive the same increment $\alpha(R - w_A - w_X)$.{{< /marginnote >}}
+
+```js
+const rwAX = await show`${rw}[{Subscript[w, A], Subscript[w, X]}, {1, 1}, R]`
+```
+
+$$
+\mathbf{w}' = \left\{w_A+\alpha  \left(R-w_A-w_X\right),\alpha  \left(R-w_A-w_X\right)+w_X\right\}
+$$
+
+{{< marginnote >}}The difference $w_A - w_X$ changes by $0$, and the sum's distance from $R$ is multiplied by $1 - 2\alpha$: both residuals vanish.{{< /marginnote >}}
+
+```js
+const blockInv = await show`Simplify[{${rwAX} . {1, -1} - (Subscript[w, A] - Subscript[w, X]), ${rwAX} . {1, 1} - R - (1 - 2 \[Alpha]) (Subscript[w, A] + Subscript[w, X] - R)}]`
 ```
 
 $$
@@ -98,7 +117,7 @@ const blockLim = await show`Solve[{Subscript[w, A] + Subscript[w, X] == R, Subsc
 ```
 
 $$
-\left\{\left\{w_A\to R-\frac{1}{2} R (1-\alpha )^m,w_X\to \frac{1}{2} R (1-\alpha )^m\right\}\right\}
+(w_A, w_X) = \left\{\left\{w_A\to R-\frac{1}{2} R (1-\alpha )^m,w_X\to \frac{1}{2} R (1-\alpha )^m\right\}\right\}
 $$
 
 ## The TD Model of Classical Conditioning {#sec:brain-td-model}
@@ -194,7 +213,7 @@ const second = await show`RSolve[{Subscript[w, A][n + 1] == Subscript[w, A][n] +
 ```
 
 $$
-\left\{\left\{w_A(n)\to n (1-\alpha )^{-1+n} \alpha  \gamma  b_0,w_B(n)\to (1-\alpha )^n b_0\right\}\right\}
+(a_n, b_n) = \left\{\left\{w_A(n)\to n (1-\alpha )^{-1+n} \alpha  \gamma  b_0,w_B(n)\to (1-\alpha )^n b_0\right\}\right\}
 $$
 
 ## Instrumental Conditioning, Delay, and Cognitive Maps {#sec:brain-instrumental}
@@ -292,37 +311,96 @@ so learning does not destroy the burst, it moves it. The *gradual* migration in 
 
 We reproduce the theorem in two steps on a short trial with four cue states ($K = 3$): first the asymptotic values and the three iconic error profiles, then the exact intermediate trials against the binomial formula.
 
-{{< marginnote >}}`delta` maps a list of values (earliest state first) and the reward delivered at the end to the TD errors along the trial: cue onset, the three inner transitions, the reward. The asymptotic values solve the CSC Bellman equations $V(0) = R$, $V(k) = \gamma V(k-1)$.{{< /marginnote >}}
+{{< marginnote >}}`delta` maps the values $v$ of the cue states (earliest first) and the reward $r$ delivered at the end to the TD errors along the trial: $\gamma v_1$ at cue onset, then $\gamma v_{t+1} - v_t$ on each transition, with $r$ in place of $\gamma v_{K+2}$ at the last one.{{< /marginnote >}}
 
 ```js
-const delta = await wl`Function[{v, r}, Join[{\[Gamma] v[[1]]}, Table[\[Gamma] v[[k + 1]] - v[[k]], {k, Length[v] - 1}], {r - v[[-1]]}]]`
-const vstar = await wl`Table[Subscript[v, k], {k, 3, 0, -1}] /. First[Solve[{Subscript[v, 0] == R, Subscript[v, 1] == \[Gamma] Subscript[v, 0], Subscript[v, 2] == \[Gamma] Subscript[v, 1], Subscript[v, 3] == \[Gamma] Subscript[v, 2]}, Table[Subscript[v, k], {k, 0, 3}]]]`
-const cscTable = await show`{${vstar}, ${delta}[{0, 0, 0, 0}, R], ${delta}[${vstar}, R], ${delta}[${vstar}, 0]}`
+const delta = await show`Function[{v, r}, Prepend[Append[\[Gamma] Rest[v], r] - v, \[Gamma] First[v]]]`
 ```
 
 $$
-\begin{aligned}
-&\bigl(V^*,\ \delta_{\text{first trial}},\ \delta_{\text{learned}},\ \delta_{\text{omitted}}\bigr) \\
-&= \left\{\left\{R \gamma ^3,R \gamma ^2,R \gamma ,R\right\},\{0,0,0,0,R\},\left\{R \gamma ^4,0,0,0,0\right\},\left\{R \gamma ^4,0,0,0,-R\right\}\right\}
-\end{aligned}
+\operatorname{delta} = \{v,r\}\mapsto \text{Prepend}[\text{Append}[\gamma  \text{Rest}[v],r]-v,\gamma  \text{First}[v]]
 $$
 
-{{< marginnote >}}One trial of tabular TD(0), written as a pure function that returns the new values and the errors it produced; three trials from zero give the errors of trial 3: binomial weights $(1-\alpha)^2$, $2\alpha(1-\alpha)$, $\alpha^2$ times $\gamma^k R$.{{< /marginnote >}}
+{{< marginnote >}}The asymptotic values solve the CSC Bellman equations $V(0) = R$, $V(k) = \gamma V(k-1)$, listed from the cue ($k = 3$) to the last state before the reward ($k = 0$).{{< /marginnote >}}
 
 ```js
-const trial = await wl`Function[{v}, Module[{w = v, d}, d = {\[Gamma] w[[1]]}; Do[d = Append[d, \[Gamma] w[[t + 1]] - w[[t]]]; w[[t]] = w[[t]] + \[Alpha] (\[Gamma] w[[t + 1]] - w[[t]]), {t, Length[w] - 1}]; d = Append[d, R - w[[-1]]]; w[[-1]] = w[[-1]] + \[Alpha] (R - w[[-1]]); {w, d}]]`
-const third = await show`Factor[Last[${trial}[First[${trial}[First[${trial}[{0, 0, 0, 0}]]]]]]]`
+const vstar = await show`Table[Subscript[v, k], {k, 3, 0, -1}] /. First[Solve[{Subscript[v, 0] == R, Subscript[v, 1] == \[Gamma] Subscript[v, 0], Subscript[v, 2] == \[Gamma] Subscript[v, 1], Subscript[v, 3] == \[Gamma] Subscript[v, 2]}, Table[Subscript[v, k], {k, 0, 3}]]]`
+```
+
+$$
+V^* = \left\{R \gamma ^3,R \gamma ^2,R \gamma ,R\right\}
+$$
+
+{{< marginnote >}}The three iconic profiles: in the first trial the error is the unpredicted reward; after learning it has moved to the cue; and when the reward is omitted a dip of $-R$ appears at the time it was due.{{< /marginnote >}}
+
+```js
+const cscTable = await show`{${delta}[{0, 0, 0, 0}, R], ${delta}[${vstar}, R], ${delta}[${vstar}, 0]}`
+```
+
+$$
+\begin{pmatrix} \delta_{\text{first trial}} \\ \delta_{\text{learned}} \\ \delta_{\text{omitted}} \end{pmatrix} = \left(
+\begin{array}{ccccc}
+ 0 & 0 & 0 & 0 & R \\
+ R \gamma ^4 & 0 & 0 & 0 & 0 \\
+ R \gamma ^4 & 0 & 0 & 0 & -R \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}One trial of tabular TD(0) moves each value by $\alpha$ times its own error; since the states are visited forward in time, every error uses the values of the previous trial.{{< /marginnote >}}
+
+```js
+const tdSweep = await show`Function[{v, r}, v + \[Alpha] (Append[\[Gamma] Rest[v], r] - v)]`
+```
+
+$$
+\operatorname{sweep} = \{v,r\}\mapsto v+\alpha  (\text{Append}[\gamma  \text{Rest}[v],r]-v)
+$$
+
+{{< marginnote >}}The values after two trials from zero: only the last two states have learned anything yet.{{< /marginnote >}}
+
+```js
+const v2 = await show`Factor[Nest[${tdSweep}[#, R] &, {0, 0, 0, 0}, 2]]`
+```
+
+$$
+V_2 = \left\{0,0,R \alpha ^2 \gamma ,-R (-2+\alpha ) \alpha \right\}
+$$
+
+{{< marginnote >}}The errors of trial 3 are binomial weights $(1-\alpha)^2$, $2\alpha(1-\alpha)$, $\alpha^2$ times $\gamma^k R$.{{< /marginnote >}}
+
+```js
+const third = await show`Factor[${delta}[${v2}, R]]`
 ```
 
 $$
 \delta_{\text{trial }3} = \left\{0,0,R \alpha ^2 \gamma ^2,-2 R (-1+\alpha ) \alpha  \gamma ,R (-1+\alpha )^2\right\}
 $$
 
-{{< marginnote >}}The simulated errors of trials $1$ to $8$, minus the closed form {{< eqref "eq:brain-csc-deltas" >}}, for symbolic $\alpha$, $\gamma$, $R$: every difference expands to $0$.{{< /marginnote >}}
+{{< marginnote >}}The closed form {{< eqref "eq:brain-csc-deltas" >}} of the error of trial $n$ on leaving the state at distance $k$ from the reward.{{< /marginnote >}}
 
 ```js
-const wave = await wl`Function[{n, kk}, Join[{R \[Gamma]^(kk + 1) Sum[Binomial[n - 1, j] \[Alpha]^j (1 - \[Alpha])^(n - 1 - j), {j, kk + 1, n - 1}]}, Table[R \[Gamma]^k Binomial[n - 1, k] \[Alpha]^k (1 - \[Alpha])^(n - 1 - k), {k, kk, 0, -1}]]]`
-const waveCheck = await show`Union[Flatten[Table[Expand[Last[${trial}[Nest[First[${trial}[#]] &, {0, 0, 0, 0}, n - 1]]] - ${wave}[n, 3]], {n, 1, 8}]]]`
+const waveIn = await show`Function[{n, k}, R \[Gamma]^k Binomial[n - 1, k] \[Alpha]^k (1 - \[Alpha])^(n - 1 - k)]`
+```
+
+$$
+\delta_n(k) = \{n,k\}\mapsto R \gamma ^k \binom{n-1}{k} \alpha ^k (1-\alpha )^{n-1-k}
+$$
+
+{{< marginnote >}}And at the cue, for $K = 3$: the probability that more than $3$ of the $n - 1$ earlier trials moved the bump one state further.{{< /marginnote >}}
+
+```js
+const waveCue = await show`Function[n, R \[Gamma]^4 Sum[Binomial[n - 1, j] \[Alpha]^j (1 - \[Alpha])^(n - 1 - j), {j, 4, n - 1}]]`
+```
+
+$$
+\delta^{\text{cue}}_n = n\mapsto R \gamma ^4 \sum _{j=4}^{n-1} \binom{n-1}{j} \alpha ^j (1-\alpha )^{n-1-j}
+$$
+
+{{< marginnote >}}The simulated errors of trials $1$ to $8$, minus the closed form, for symbolic $\alpha$, $\gamma$, $R$: every difference expands to $0$.{{< /marginnote >}}
+
+```js
+const waveCheck = await show`Union[Flatten[Table[Expand[${delta}[Nest[${tdSweep}[#, R] &, {0, 0, 0, 0}, n - 1], R] - Prepend[Table[${waveIn}[n, k], {k, 3, 0, -1}], ${waveCue}[n]]], {n, 1, 8}]]]`
 ```
 
 $$
@@ -393,10 +471,32 @@ The joint policy factorizes, $\pi(\mathbf{a} \mid \mathbf{x}) = \prod_i \pi_i(a_
 
 Two requirements emerge, matching the book's discussion: the units must use *contingent* traces, which remember their own action, and they must *vary* their actions, since a deterministic team cannot explore its collective action space. Williams also showed that the result extends to multilayer networks of such units with the reward broadcast to all of them; the team then performs gradient ascent like backpropagation but without a backward pass, far slower in practice but much easier to imagine in neural tissue. A population of *critic*-like units, by contrast, is not a team at all: with non-contingent traces they would all learn to predict the same quantity.
 
-{{< marginnote >}}A two-unit team with logistic units ($x = 1$) and an arbitrary reward table $r_{a_1a_2}$: the expected contingent update of unit 1 minus $\partial J/\partial\theta_1$ is $0$, while the expected non-contingent update is $J$ itself.{{< /marginnote >}}
+{{< marginnote >}}A two-unit team with logistic units and input $x = 1$: the probability of the joint action $(a_1, a_2)$, using $1 - \sigma(\theta) = \sigma(-\theta)$.{{< /marginnote >}}
 
 ```js
-const team = await show`Module[{p1 = LogisticSigmoid[Subscript[\[Theta], 1]], p2 = LogisticSigmoid[Subscript[\[Theta], 2]], pr, J}, pr = Function[{a1, a2}, If[a1 == 1, p1, 1 - p1] If[a2 == 1, p2, 1 - p2]]; J = Sum[pr[a1, a2] Subscript[r, a1, a2], {a1, 0, 1}, {a2, 0, 1}]; {Simplify[Sum[pr[a1, a2] Subscript[r, a1, a2] (a1 - p1), {a1, 0, 1}, {a2, 0, 1}] - D[J, Subscript[\[Theta], 1]]], Simplify[Sum[pr[a1, a2] Subscript[r, a1, a2], {a1, 0, 1}, {a2, 0, 1}] - J]}]`
+const teamPr = await show`Function[{a1, a2}, LogisticSigmoid[(2 a1 - 1) Subscript[\[Theta], 1]] LogisticSigmoid[(2 a2 - 1) Subscript[\[Theta], 2]]]`
+```
+
+$$
+\pi = \{\text{a1},\text{a2}\}\mapsto \sigma \left((2 \text{a1}-1) \theta _1\right) \sigma \left((2 \text{a2}-1) \theta _2\right)
+$$
+
+{{< marginnote >}}The team's expected reward $J$ for an arbitrary reward table $r_{a_1a_2}$, with $\sigma(\pm\theta_i)$ the probability that unit $i$ fires or stays silent.{{< /marginnote >}}
+
+```js
+const teamJ = await show`Sum[${teamPr}[a1, a2] Subscript[r, a1, a2], {a1, 0, 1}, {a2, 0, 1}]`
+```
+
+$$
+\begin{aligned}
+J = {} & \sigma \left(-\theta _1\right) \sigma \left(-\theta _2\right) r_{0,0}+\sigma \left(-\theta _1\right) \sigma \left(\theta _2\right) r_{0,1} \\ &\qquad +\sigma \left(\theta _1\right) \sigma \left(-\theta _2\right) r_{1,0}+\sigma \left(\theta _1\right) \sigma \left(\theta _2\right) r_{1,1}
+\end{aligned}
+$$
+
+{{< marginnote >}}The expected contingent update of unit 1 minus $\partial J/\partial\theta_1$ is $0$, while the expected non-contingent update is $J$ itself.{{< /marginnote >}}
+
+```js
+const team = await show`FullSimplify[{Sum[${teamPr}[a1, a2] Subscript[r, a1, a2] (a1 - LogisticSigmoid[Subscript[\[Theta], 1]]), {a1, 0, 1}, {a2, 0, 1}] - D[${teamJ}, Subscript[\[Theta], 1]], Sum[${teamPr}[a1, a2] Subscript[r, a1, a2], {a1, 0, 1}, {a2, 0, 1}] - ${teamJ}}]`
 ```
 
 $$
@@ -522,10 +622,20 @@ $$
 {{< details summary="Solution" >}}
 Each value obeys $V_n(k) = V_{n-1}(k) + \alpha(\gamma^k R - V_{n-1}(k))$, so $V_n(k) = \gamma^kR\,c_n$ with $c_n = 1 - (1-\alpha)^n$: all states learn *in parallel*, in proportion. Inside the interval $\delta_n(k) = \gamma V_{n-1}(k-1) - V_{n-1}(k) = \gamma^k R(c_{n-1} - c_{n-1}) = 0$ for $k \ge 1$; at the reward $\delta_n(0) = R(1 - c_{n-1}) = R(1-\alpha)^{n-1}$, and at the cue $\delta^{\text{cue}}_n = \gamma^{K+1}R\,c_{n-1}$. The response to the reward decays while the response to the cue grows, with nothing in between, as Pan et al. (2005) observed in dopamine neurons; intermediate $\lambda$ interpolates between this and the binomial wave of TD(0).
 
-{{< marginnote >}}The $\lambda = 1$ values after $n - 1$ trials, $\gamma^k R(1 - (1-\alpha)^{n-1})$, fed to `delta`: errors at the cue and the reward only.{{< /marginnote >}}
+{{< marginnote >}}The $\lambda = 1$ value of the state at distance $k$ after $n - 1$ trials: all states learn in proportion to their Monte Carlo targets $\gamma^k R$.{{< /marginnote >}}
 
 ```js
-const mcErrors = await show`Simplify[${delta}[Table[R \[Gamma]^k (1 - (1 - \[Alpha])^(n - 1)), {k, 3, 0, -1}], R]]`
+const mcV = await show`Function[k, R \[Gamma]^k (1 - (1 - \[Alpha])^(n - 1))]`
+```
+
+$$
+V_{n-1} = k\mapsto R \gamma ^k \left(1-(1-\alpha )^{n-1}\right)
+$$
+
+{{< marginnote >}}Fed to `delta` for $k = 3, \dots, 0$, these values give errors at the cue and the reward only.{{< /marginnote >}}
+
+```js
+const mcErrors = await show`Simplify[${delta}[Table[${mcV}[k], {k, 3, 0, -1}], R]]`
 ```
 
 $$
@@ -548,20 +658,34 @@ Leaving the state at distance $1$ the agent receives $R$ and moves to the state 
 {{< details summary="Solution" >}}
 With $\mathbf{P}_\pi$ the chain matrix (row 3 is zero, since leaving 3 terminates), $\mathbf{M}$ is upper triangular with entries $\gamma^{j-i}$ for $j \ge i$, and $\mathbf{v}_\pi = (\gamma^2 r, \gamma r, r)^\top$. (a) A new reward vector only requires $\mathbf{M}\mathbf{r}'$: the agent revalues states $1$ and $2$ at once, like a model-based agent, although it never revisited them. (b) The true values become $(0, 0, r)$, because state $3$ is no longer reachable from $1$ and $2$; but the cached $\mathbf{M}$ still predicts visits to $3$ and keeps $\mathbf{v} = (\gamma^2 r, \gamma r, r)$ until TD relearns the rows of $\mathbf{M}$ from new experience, like a model-free agent. This asymmetry is what Momennejad et al. (2017) found in human choices.
 
-{{< marginnote >}}The SR of the three-state chain, $(\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}$, and the values under the original and the revalued reward, each a single product with $\mathbf{M}$.{{< /marginnote >}}
+{{< marginnote >}}The SR of the three-state chain, $\mathbf{M} = (\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}$: upper triangular, with $\gamma^{j-i}$ discounted visits to $j$ from $i$.{{< /marginnote >}}
 
 ```js
-const srM = await wl`Inverse[IdentityMatrix[3] - \[Gamma] {{0, 1, 0}, {0, 0, 1}, {0, 0, 0}}]`
-const srCheck = await show`{${srM}, ${srM} . {0, 0, r}, ${srM} . {0, 0, Subscript[r, new]}}`
+const srM = await show`Inverse[IdentityMatrix[3] - \[Gamma] {{0, 1, 0}, {0, 0, 1}, {0, 0, 0}}]`
 ```
 
 $$
-\bigl(\mathbf{M},\ \mathbf{M}\mathbf{r},\ \mathbf{M}\mathbf{r}'\bigr) = \left\{\left(
+\mathbf{M} = \left(
 \begin{array}{ccc}
  1 & \gamma  & \gamma ^2 \\
  0 & 1 & \gamma  \\
  0 & 0 & 1 \\
 \end{array}
-\right),\left\{r \gamma ^2,r \gamma ,r\right\},\left\{\gamma ^2 r_{\text{new}},\gamma  r_{\text{new}},r_{\text{new}}\right\}\right\}
+\right)
+$$
+
+{{< marginnote >}}The values under the original reward $\mathbf{r} = (0, 0, r)$ and the revalued one $\mathbf{r}'$, each a single product with $\mathbf{M}$.{{< /marginnote >}}
+
+```js
+const srCheck = await show`{${srM} . {0, 0, r}, ${srM} . {0, 0, Subscript[r, new]}}`
+```
+
+$$
+\begin{pmatrix} (\mathbf{M}\mathbf{r})^\top \\ (\mathbf{M}\mathbf{r}')^\top \end{pmatrix} = \left(
+\begin{array}{ccc}
+ r \gamma ^2 & r \gamma  & r \\
+ \gamma ^2 r_{\text{new}} & \gamma  r_{\text{new}} & r_{\text{new}} \\
+\end{array}
+\right)
 $$
 {{< /details >}}

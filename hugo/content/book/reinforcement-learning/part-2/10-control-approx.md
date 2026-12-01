@@ -181,14 +181,46 @@ This is the on-policy analogue of Schwartz's *R-learning*{{< index "R-learning" 
 
 ### In Wolfram Language {#sec:ctl-wl-average}
 
-Take two states and two actions, *stay* and *go* (to the other state). The policy goes with probability $a$ from state 1 and $b$ from state 2, and every step spent in state $s$ pays $r_s$, whatever the action. First $r(\pi)$ as the triple sum of {{< eqref "eq:ctl-average-reward" >}}:
+Take two states and two actions, *stay* and *go* (to the other state). The policy goes with probability $a$ from state 1 and $b$ from state 2, and every step spent in state $s$ pays $r_s$, whatever the action. First the chain, the policy and the stationary distribution, then $r(\pi)$ as the triple sum of {{< eqref "eq:ctl-average-reward" >}}:
 
-{{< marginnote >}}$\mu$ is the normalized left null vector of $\mathbf{P}_\pi - \mathbf{I}$; the sum runs over states, actions and next states, with deterministic transitions.{{< /marginnote >}}
+{{< marginnote >}}The state-to-state transition matrix of the policy: leave state 1 with probability $a$, state 2 with probability $b$.{{< /marginnote >}}
 
 ```js
-const P2 = await wl`{{1 - a, a}, {b, 1 - b}}`
-const piGo = await wl`{a, b}`
-const mu2 = await wl`With[{n = First[NullSpace[Transpose[${P2}] - IdentityMatrix[2]]]}, Simplify[n/Total[n]]]`
+const P2 = await show`{{1 - a, a}, {b, 1 - b}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{cc}
+ 1-a & a \\
+ b & 1-b \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The policy itself, as the probability of *go* in each state; *stay* has the complementary probability.{{< /marginnote >}}
+
+```js
+const piGo = await show`{a, b}`
+```
+
+$$
+\bigl(\pi(\text{go} \mid s)\bigr)_{s = 1, 2} = \{a,b\}
+$$
+
+{{< marginnote >}}$\mu$ is the normalized left null vector of $\mathbf{P}_\pi - \mathbf{I}$: each state is occupied in proportion to the rate of leaving the other.{{< /marginnote >}}
+
+```js
+const mu2 = await show`With[{n = First[NullSpace[Transpose[${P2}] - IdentityMatrix[2]]]}, Simplify[n/Total[n]]]`
+```
+
+$$
+\mu = \left\{\frac{b}{a+b},\frac{a}{a+b}\right\}
+$$
+
+{{< marginnote >}}The triple sum over states, actions and next states, with deterministic transitions: *go* leads to $3 - s$, *stay* back to $s$.{{< /marginnote >}}
+
+```js
 const rho = await show`Simplify[Sum[${mu2}[[s]] Sum[If[act == 2, ${piGo}[[s]], 1 - ${piGo}[[s]]] Sum[Boole[s2 == If[act == 2, 3 - s, s]] Subscript[r, s], {s2, 2}], {act, 2}], {s, 2}]]`
 ```
 
@@ -210,10 +242,24 @@ $$
 
 The deviation matrix gives the centered solution, and we check that it satisfies the equations with *any* offset $c$ and that $\mu^\top\mathbf{v}_\pi = 0$:
 
-{{< marginnote >}}$\mathbf{H} = (\mathbf{I} - \mathbf{P} + \mathbf{P}^*)^{-1} - \mathbf{P}^*$ with $\mathbf{P}^* = \mathbf{1}\mu^\top$.{{< /marginnote >}}
+{{< marginnote >}}The limit matrix $\mathbf{P}^* = \mathbf{1}\mu^\top$: every row is the stationary distribution.{{< /marginnote >}}
 
 ```js
-const Pstar = await wl`{${mu2}, ${mu2}}`
+const Pstar = await show`{${mu2}, ${mu2}}`
+```
+
+$$
+\mathbf{P}^* = \left(
+\begin{array}{cc}
+ \frac{b}{a+b} & \frac{a}{a+b} \\
+ \frac{b}{a+b} & \frac{a}{a+b} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The deviation matrix $\mathbf{H} = (\mathbf{I} - \mathbf{P} + \mathbf{P}^*)^{-1} - \mathbf{P}^*$; its rows sum to zero.{{< /marginnote >}}
+
+```js
 const H = await show`Simplify[Inverse[IdentityMatrix[2] - ${P2} + ${Pstar}] - ${Pstar}]`
 ```
 
@@ -226,24 +272,61 @@ $$
 \right)
 $$
 
-{{< marginnote >}}Output: $\mathbf{v}_\pi = \mathbf{H}\mathbf{r}$; the expected differential TD error $\mathbf{r} - r(\pi)\mathbf{1} + \mathbf{P}(\mathbf{v}_\pi + c\mathbf{1}) - (\mathbf{v}_\pi + c\mathbf{1})$; and $\mu^\top\mathbf{v}_\pi$.{{< /marginnote >}}
+{{< marginnote >}}The reward vector: $r_s$ for each step spent in state $s$.{{< /marginnote >}}
 
 ```js
-const rvec = await wl`{Subscript[r, 1], Subscript[r, 2]}`
-const vdiff = await wl`Simplify[${H} . ${rvec}]`
-await show`Simplify[{${vdiff}, ${rvec} - ${rho} + ${P2} . (${vdiff} + c) - (${vdiff} + c), ${mu2} . ${vdiff}}]`
+const rvec = await show`{Subscript[r, 1], Subscript[r, 2]}`
 ```
 
 $$
-\bigl(\mathbf{v}_\pi,\ \mathbb{E}[\delta \mid S = s]_{s = 1, 2},\ \mu^\top\mathbf{v}_\pi\bigr) = \left\{\left\{\frac{a \left(r_1-r_2\right)}{(a+b)^2},\frac{b \left(-r_1+r_2\right)}{(a+b)^2}\right\},\{0,0\},0\right\}
+\mathbf{r} = \left\{r_1,r_2\right\}
 $$
 
-Now the Laurent expansion {{< eqref "eq:ctl-laurent" >}}. The kernel expands the discounted value of state 1 around $\gamma = 1$; the pole is $r(\pi)/(1 - \gamma)$ and the constant term is $v_\pi(1)$ from the previous output.
-
-{{< marginnote >}}`Series` of $v_\gamma(1) = [(\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}]_1$ at $\gamma = 1$, up to the constant term; the kernel writes powers of $\gamma - 1$.{{< /marginnote >}}
+{{< marginnote >}}The differential value function $\mathbf{v}_\pi = \mathbf{H}\mathbf{r}$: the state with the larger reward is worth more, by an amount that grows as the chain mixes more slowly.{{< /marginnote >}}
 
 ```js
-const vgam = await wl`Simplify[Inverse[IdentityMatrix[2] - \[Gamma] ${P2}] . ${rvec}]`
+const vdiff = await show`Simplify[${H} . ${rvec}]`
+```
+
+$$
+\mathbf{v}_\pi = \left\{\frac{a \left(r_1-r_2\right)}{(a+b)^2},\frac{b \left(-r_1+r_2\right)}{(a+b)^2}\right\}
+$$
+
+{{< marginnote >}}The expected differential TD error $\mathbf{r} - r(\pi)\mathbf{1} + \mathbf{P}(\mathbf{v}_\pi + c\mathbf{1}) - (\mathbf{v}_\pi + c\mathbf{1})$ at the true average reward, for an arbitrary offset $c$.{{< /marginnote >}}
+
+```js
+await show`Simplify[${rvec} - ${rho} + ${P2} . (${vdiff} + c) - (${vdiff} + c)]`
+```
+
+$$
+\mathbb{E}[\delta \mid S = s]_{s = 1, 2} = \{0,0\}
+$$
+
+{{< marginnote >}}And $\mathbf{v}_\pi$ is centered: its $\mu$-average vanishes.{{< /marginnote >}}
+
+```js
+await show`Simplify[${mu2} . ${vdiff}]`
+```
+
+$$
+\mu^\top\mathbf{v}_\pi = 0
+$$
+
+Now the Laurent expansion {{< eqref "eq:ctl-laurent" >}}. The kernel expands the discounted value of state 1 around $\gamma = 1$; the pole is $r(\pi)/(1 - \gamma)$ and the constant term is $v_\pi(1)$ computed above.
+
+{{< marginnote >}}The discounted values $\mathbf{v}_\gamma = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$, with the pole at $\gamma = 1$ in the common denominator.{{< /marginnote >}}
+
+```js
+const vgam = await show`Simplify[Inverse[IdentityMatrix[2] - \[Gamma] ${P2}] . ${rvec}]`
+```
+
+$$
+\mathbf{v}_\gamma = \left\{\frac{(-1+\gamma -b \gamma ) r_1-a \gamma  r_2}{(-1+\gamma ) (1+(-1+a+b) \gamma )},\frac{-b \gamma  r_1+(-1+\gamma -a \gamma ) r_2}{(-1+\gamma ) (1+(-1+a+b) \gamma )}\right\}
+$$
+
+{{< marginnote >}}`Series` of $v_\gamma(1)$ at $\gamma = 1$, up to the constant term; the kernel writes powers of $\gamma - 1$.{{< /marginnote >}}
+
+```js
 await show`Series[${vgam}[[1]], {\[Gamma], 1, 0}]`
 ```
 
@@ -298,14 +381,24 @@ The fixed point satisfies $\mathbf{X}^\top\mathbf{D}(\mathbf{r} + \gamma\mathbf{
 
 In the extreme case of a single constant feature, $\hat v \equiv r(\pi)/(1 - \gamma)$: the approximate discounted value *is* the average reward, rescaled. On the two-state chain:
 
-{{< marginnote >}}First $\mu^\top\mathbf{v}_\gamma$ for the true discounted values; then the TD fixed point with the single feature $x(s) = 1$, i.e. $\mathbf{A} = 1 - \gamma$ and $\mathbf{b} = \mu^\top\mathbf{r}$.{{< /marginnote >}}
+{{< marginnote >}}The $\mu$-average of the true discounted values: $r(\pi)/(1 - \gamma)$, whatever $\gamma$.{{< /marginnote >}}
 
 ```js
-await show`Simplify[{${mu2} . ${vgam}, Inverse[Transpose[{{1}, {1}}] . DiagonalMatrix[${mu2}] . (IdentityMatrix[2] - \[Gamma] ${P2}) . {{1}, {1}}] . (Transpose[{{1}, {1}}] . DiagonalMatrix[${mu2}] . ${rvec})}]`
+await show`Simplify[${mu2} . ${vgam}]`
 ```
 
 $$
-\bigl(\mu^\top\mathbf{v}_\gamma,\ \mathbf{w}_{\mathrm{TD}}\ \text{for}\ x(s) \equiv 1\bigr) = \left\{-\frac{b r_1+a r_2}{(a+b) (-1+\gamma )},\left\{-\frac{b r_1+a r_2}{(a+b) (-1+\gamma )}\right\}\right\}
+\mu^\top\mathbf{v}_\gamma = -\frac{b r_1+a r_2}{(a+b) (-1+\gamma )}
+$$
+
+{{< marginnote >}}The TD fixed point $\mathbf{A}^{-1}\mathbf{b}$ with the single feature $x(s) = 1$, i.e. $\mathbf{X} = \mathbf{1}$, $\mathbf{A} = 1 - \gamma$ and $\mathbf{b} = \mu^\top\mathbf{r}$: the same number.{{< /marginnote >}}
+
+```js
+await show`Simplify[Inverse[Transpose[{{1}, {1}}] . DiagonalMatrix[${mu2}] . (IdentityMatrix[2] - \[Gamma] ${P2}) . {{1}, {1}}] . (Transpose[{{1}, {1}}] . DiagonalMatrix[${mu2}] . ${rvec})]`
+```
+
+$$
+\mathbf{w}_{\mathrm{TD}} = \left\{-\frac{b r_1+a r_2}{(a+b) (-1+\gamma )}\right\}
 $$
 
 {{< fig src="images/reinforcement-learning/ctl-discount.svg" label="fig:ctl-discount" alt="Two curves of the rescaled discounted value (1 - gamma) times v_gamma for the two states of a chain, starting at 0 and 1 at gamma equals 0 and both converging to 1/4 as gamma approaches 1, and a black horizontal line at 1/4 for their stationary average" short="Rescaled discounted values converge to the average reward" >}}The two-state chain with $a = 1/10$, $b = 3/10$, $r_1 = 0$, $r_2 = 1$, so that $\mu = (3/4, 1/4)$ and $r(\pi) = 1/4$. Solid: $(1 - \gamma)v_\gamma(s)$ for each state, which tends to $r(\pi)$ as $\gamma \to 1$ with a gap of order $(1 - \gamma)v_\pi(s)$ ({{< xref "thm:ctl-laurent" "full" >}}). Black: their $\mu$-weighted average, equal to $r(\pi)$ for every $\gamma$ ({{< xref "prop:ctl-futility" "full" >}}).{{< /fig >}}
@@ -374,20 +467,40 @@ Three states $A, B, C$ form a ring traversed deterministically, $A \to B \to C \
 {{< details summary="Solution" >}}
 Each state is occupied a third of the time and one transition in three pays $1$, so $r(\pi) = 1/3$. The differential Bellman equations are $v_A = -\frac{1}{3} + v_B$, $v_B = -\frac{1}{3} + v_C$, $v_C = \frac{2}{3} + v_A$; with the centering $v_A + v_B + v_C = 0$ they give $(v_A, v_B, v_C) = (-\frac{1}{3}, 0, \frac{1}{3})$. The series {{< eqref "eq:ctl-differential-return" >}} oscillates for a periodic chain, but the definition through {{< eqref "eq:ctl-laurent" >}}, $\lim_{\gamma \to 1}(v_\gamma - r(\pi)/(1 - \gamma))$, exists and agrees:
 
-{{< marginnote >}}The centered solution of the differential Bellman equations, and the limit of $v_\gamma - \frac{1}{3}/(1 - \gamma)$ as $\gamma \to 1^-$.{{< /marginnote >}}
+{{< marginnote >}}The ring's transition matrix, a cyclic permutation; the reward vector is $(0, 0, 1)$, paid on the step from $C$ into $A$.{{< /marginnote >}}
 
 ```js
-const ring = await wl`{{0, 1, 0}, {0, 0, 1}, {1, 0, 0}}`
-await show`With[{v = {Subscript[v, A], Subscript[v, B], Subscript[v, C]}, r = {0, 0, 1}},
-  {Solve[Append[Thread[v == r - 1/3 + ${ring} . v], Total[v] == 0], v],
-   Limit[Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${ring}] . r - 1/3/(1 - \[Gamma])], \[Gamma] -> 1, Direction -> "FromBelow"]}]`
+const ring = await show`{{0, 1, 0}, {0, 0, 1}, {1, 0, 0}}`
 ```
 
 $$
-\begin{aligned}
-&\Bigl(\text{centered solution},\ \lim_{\gamma \to 1^-}\bigl(\mathbf{v}_\gamma - \tfrac{1/3}{1 - \gamma}\mathbf{1}\bigr)\Bigr) \\
-&\quad = \left\{\left\{\left\{v_A\to -\frac{1}{3},v_B\to 0,v_C\to \frac{1}{3}\right\}\right\},\left\{-\frac{1}{3},0,\frac{1}{3}\right\}\right\}
-\end{aligned}
+\mathbf{P}_\pi = \left(
+\begin{array}{ccc}
+ 0 & 1 & 0 \\
+ 0 & 0 & 1 \\
+ 1 & 0 & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The differential Bellman equations with $r(\pi) = \frac{1}{3}$, plus the centering $v_A + v_B + v_C = 0$: a unique solution.{{< /marginnote >}}
+
+```js
+await show`With[{v = {Subscript[v, A], Subscript[v, B], Subscript[v, C]}}, Solve[Append[Thread[v == {0, 0, 1} - 1/3 + ${ring} . v], Total[v] == 0], v]]`
+```
+
+$$
+(v_A, v_B, v_C) = \left\{\left\{v_A\to -\frac{1}{3},v_B\to 0,v_C\to \frac{1}{3}\right\}\right\}
+$$
+
+{{< marginnote >}}The limit of $\mathbf{v}_\gamma - \frac{1}{3}/(1 - \gamma)$ as $\gamma \to 1^-$: the same values.{{< /marginnote >}}
+
+```js
+await show`Limit[Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${ring}] . {0, 0, 1} - 1/3/(1 - \[Gamma])], \[Gamma] -> 1, Direction -> "FromBelow"]`
+```
+
+$$
+\lim_{\gamma \to 1^-}\bigl(\mathbf{v}_\gamma - \tfrac{1/3}{1 - \gamma}\mathbf{1}\bigr) = \left\{-\frac{1}{3},0,\frac{1}{3}\right\}
 $$
 
 {{< /details >}}
@@ -400,8 +513,7 @@ In the ring of {{< xref "ex:ctl-ring" "full" >}}, suppose $\bar R$ already equal
 {{< marginnote >}}Six steps from $A$: first $R_{t+1} - \bar R$, then the differential TD error with the true values.{{< /marginnote >}}
 
 ```js
-await show`With[{v = {-1/3, 0, 1/3}, r = {0, 0, 1}, states = {1, 2, 3, 1, 2, 3, 1}},
-  {Table[r[[states[[t]]]] - 1/3, {t, 6}], Table[r[[states[[t]]]] - 1/3 + v[[states[[t + 1]]]] - v[[states[[t]]]], {t, 6}]}]`
+await show`With[{v = {-1/3, 0, 1/3}, r = {0, 0, 1}, states = {1, 2, 3, 1, 2, 3, 1}}, {Table[r[[states[[t]]]] - 1/3, {t, 6}], Table[r[[states[[t]]]] - 1/3 + v[[states[[t + 1]]]] - v[[states[[t]]]], {t, 6}]}]`
 ```
 
 $$

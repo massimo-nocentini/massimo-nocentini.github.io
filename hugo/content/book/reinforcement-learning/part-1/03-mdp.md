@@ -60,21 +60,33 @@ A can-collecting robot has two battery levels, $\mathcal{S} = \{\mathsf{high}, \
 
 ### In Wolfram Language {#sec:mdp-wl-robot}
 
-We encode the robot once, as a list of outcomes $\{s', r, p\}$ for each of the five state–action pairs (states numbered $1 = \mathsf{high}$, $2 = \mathsf{low}$), and let the kernel derive {{< eqref "eq:mdp-derived" >}} from it.
+We encode the robot once, as a table of outcomes $(s, a, s', r, p)$, one row per line of the table above (states numbered $1 = \mathsf{high}$, $2 = \mathsf{low}$, actions numbered in the order of the table), and let the kernel derive {{< eqref "eq:mdp-derived" >}} from it.
 
-{{< marginnote >}}For each pair $(s, a)$ in the order of the table: total probability, the transition row $\bigl(p(\mathsf{high} \mid s, a), p(\mathsf{low} \mid s, a)\bigr)$, and the expected reward $r(s, a)$. Every row sums to $1$, as {{< eqref "eq:mdp-dynamics" >}} demands.{{< /marginnote >}}
+{{< marginnote >}}The dynamics of the robot: each row is an outcome $(s', r)$ of a pair $(s, a)$, with its probability $p$.{{< /marginnote >}}
 
 ```js
-const robotDyn = await wl`{
-  {{1, Subscript[r, search], \[Alpha]}, {2, Subscript[r, search], 1 - \[Alpha]}},
-  {{1, Subscript[r, wait], 1}},
-  {{1, -3, 1 - \[Beta]}, {2, Subscript[r, search], \[Beta]}},
-  {{2, Subscript[r, wait], 1}},
-  {{1, 0, 1}}}`
-const robotDerived = await show`Map[Function[o, {Total[o[[All, 3]]],
-    Total[Select[o, Function[x, x[[1]] == 1]][[All, 3]]],
-    Total[Select[o, Function[x, x[[1]] == 2]][[All, 3]]],
-    Simplify[o[[All, 2]] . o[[All, 3]]]}], ${robotDyn}]`
+const robotDyn = await show`{{1, 1, 1, Subscript[r, search], \[Alpha]}, {1, 1, 2, Subscript[r, search], 1 - \[Alpha]}, {1, 2, 1, Subscript[r, wait], 1}, {2, 1, 1, -3, 1 - \[Beta]}, {2, 1, 2, Subscript[r, search], \[Beta]}, {2, 2, 2, Subscript[r, wait], 1}, {2, 3, 1, 0, 1}}`
+```
+
+$$
+\bigl(s,\ a,\ s',\ r,\ p(s', r \mid s, a)\bigr) =
+\left(
+\begin{array}{ccccc}
+ 1 & 1 & 1 & r_{\text{search}} & \alpha  \\
+ 1 & 1 & 2 & r_{\text{search}} & 1-\alpha  \\
+ 1 & 2 & 1 & r_{\text{wait}} & 1 \\
+ 2 & 1 & 1 & -3 & 1-\beta  \\
+ 2 & 1 & 2 & r_{\text{search}} & \beta  \\
+ 2 & 2 & 2 & r_{\text{wait}} & 1 \\
+ 2 & 3 & 1 & 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}For each pair $(s, a)$, gathering its rows: total probability, the transition row $\bigl(p(\mathsf{high} \mid s, a), p(\mathsf{low} \mid s, a)\bigr)$, and the expected reward $r(s, a)$. Every row sums to $1$, as {{< eqref "eq:mdp-dynamics" >}} demands.{{< /marginnote >}}
+
+```js
+const robotDerived = await show`Map[Function[o, {Total[o[[All, 5]]], Total[Select[o, Function[x, x[[3]] == 1]][[All, 5]]], Total[Select[o, Function[x, x[[3]] == 2]][[All, 5]]], Simplify[o[[All, 4]] . o[[All, 5]]]}], GatherBy[${robotDyn}, Function[x, Take[x, 2]]]]`
 ```
 
 $$
@@ -211,13 +223,55 @@ the expected $k$-step return with $v$ as a terminal payoff. The second operator,
 
 We first evaluate a policy of the recycling robot in closed form. Actions are numbered as in the table, so the policy “search when high, recharge when low” is $\{1, 3\}$.
 
-{{< marginnote >}}A generic evaluator: assemble $\mathbf{P}_\pi$ and $\mathbf{r}_\pi$ for a deterministic policy and return $(\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}\mathbf{r}_\pi$, here for $\pi = (\mathsf{search}, \mathsf{recharge})$.{{< /marginnote >}}
+{{< marginnote >}}The transition rows $p(\cdot \mid s, a)$ of the table, grouped by state: two actions in $\mathsf{high}$, three in $\mathsf{low}$.{{< /marginnote >}}
 
 ```js
-const robotP = await wl`{{{\[Alpha], 1 - \[Alpha]}, {1, 0}}, {{1 - \[Beta], \[Beta]}, {0, 1}, {1, 0}}}`
-const robotR = await wl`{{Subscript[r, search], Subscript[r, wait]}, {\[Beta] Subscript[r, search] - 3 (1 - \[Beta]), Subscript[r, wait], 0}}`
-const robotEval = await wl`Function[{pol}, Simplify[Inverse[IdentityMatrix[2] - \[Gamma] Table[${robotP}[[s, pol[[s]]]], {s, 2}]] . Table[${robotR}[[s, pol[[s]]]], {s, 2}]]]`
-const vSearchRecharge = await show`${robotEval}[{1, 3}]`
+const robotP = await show`{{{\[Alpha], 1 - \[Alpha]}, {1, 0}}, {{1 - \[Beta], \[Beta]}, {0, 1}, {1, 0}}}`
+```
+
+$$
+\bigl(p(\cdot \mid s, a)\bigr)_{s, a} =
+\left\{\left(
+\begin{array}{cc}
+ \alpha  & 1-\alpha  \\
+ 1 & 0 \\
+\end{array}
+\right),\left(
+\begin{array}{cc}
+ 1-\beta  & \beta  \\
+ 0 & 1 \\
+ 1 & 0 \\
+\end{array}
+\right)\right\}
+$$
+
+{{< marginnote >}}The expected rewards $r(s, a)$, grouped the same way.{{< /marginnote >}}
+
+```js
+const robotR = await show`{{Subscript[r, search], Subscript[r, wait]}, {\[Beta] Subscript[r, search] - 3 (1 - \[Beta]), Subscript[r, wait], 0}}`
+```
+
+$$
+\bigl(r(s, a)\bigr)_{s, a} =
+\left\{\left\{r_{\text{search}},r_{\text{wait}}\right\},\left\{-3 (1-\beta )+\beta  r_{\text{search}},r_{\text{wait}},0\right\}\right\}
+$$
+
+{{< marginnote >}}A generic evaluator $\operatorname{eval}$: for a deterministic policy $\pi$, given as the action index in each state, pick the rows $\mathbf{P}_\pi$ and rewards $\mathbf{r}_\pi$ and return $(\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}\mathbf{r}_\pi$.{{< /marginnote >}}
+
+```js
+const robotEval = await show`Function[{\[Pi], P, r}, Inverse[IdentityMatrix[2] - \[Gamma] Table[P[[s, \[Pi][[s]]]], {s, 2}]] . Table[r[[s, \[Pi][[s]]]], {s, 2}]]`
+```
+
+$$
+\begin{aligned}
+\operatorname{eval} = {} & \{\pi ,P,r\}\mapsto (\text{IdentityMatrix}[2]-\gamma  \text{Table}[P[[s,\pi [[s]]]],\{s,2\}])^{-1} \\ &\qquad .\text{Table}[r[[s,\pi [[s]]]],\{s,2\}]
+\end{aligned}
+$$
+
+{{< marginnote >}}The values of $\pi = (\mathsf{search}, \mathsf{recharge})$.{{< /marginnote >}}
+
+```js
+const vSearchRecharge = await show`Simplify[${robotEval}[{1, 3}, ${robotP}, ${robotR}]]`
 ```
 
 $$
@@ -227,11 +281,21 @@ $$
 
 Recharging when low gives $v_\pi(\mathsf{low}) = \gamma\, v_\pi(\mathsf{high})$ exactly — one step of delay, no reward — and $v_\pi(\mathsf{high})$ is the per-step reward $r_{\text{search}}$ inflated by $1/(1 - \gamma)$ and deflated by the factor $1 + \gamma(1 - \alpha)$ that accounts for the steps spent recharging. From $v_\pi$ we get $q_\pi$ by the second relation of {{< eqref "eq:mdp-v-q" >}}, and the differences $q_\pi(s, a) - v_\pi(s)$ for the actions $\pi$ does *not* take tell us whether a single deviation would pay.
 
+{{< marginnote >}}The one-step lookahead $\operatorname{look}$ of a value vector $v$: $q(s, a) = r(s, a) + \gamma\sum_{s'} p(s' \mid s, a)\,v(s')$ for every state and every action available in it.{{< /marginnote >}}
+
+```js
+const robotQ = await show`Function[{v, P, r}, Table[r[[s, a]] + \[Gamma] P[[s, a]] . v, {s, 2}, {a, Length[r[[s]]]}]]`
+```
+
+$$
+\operatorname{look} =
+\{v,P,r\}\mapsto \text{Table}[r[[s,a]]+\gamma  P[[s,a]].v,\{s,2\},\{a,\text{Length}[r[[s]]]\}]
+$$
+
 {{< marginnote >}}$q_\pi(s, a) - v_\pi(s)$ for $(\mathsf{high}, \mathsf{wait})$, $(\mathsf{low}, \mathsf{search})$, $(\mathsf{low}, \mathsf{wait})$, with $r_{\text{search}}$ written as $r_{\text{eff}}\bigl(1 + \gamma(1 - \alpha)\bigr)$. If all three are $\le 0$, no one-step deviation helps; we shall see that this makes $\pi$ optimal.{{< /marginnote >}}
 
 ```js
-const robotQ = await wl`Function[{v}, Table[${robotR}[[s, a]] + \[Gamma] ${robotP}[[s, a]] . v, {s, 2}, {a, Length[${robotR}[[s]]]}]]`
-const robotAdv = await show`With[{q = ${robotQ}[${vSearchRecharge}], v = ${vSearchRecharge}}, FullSimplify[{q[[1, 2]] - v[[1]], q[[2, 1]] - v[[2]], q[[2, 2]] - v[[2]]} /. Subscript[r, search] -> Subscript[r, eff] (1 + \[Gamma] (1 - \[Alpha]))]]`
+const robotAdv = await show`With[{q = ${robotQ}[${vSearchRecharge}, ${robotP}, ${robotR}], v = ${vSearchRecharge}}, FullSimplify[{q[[1, 2]] - v[[1]], q[[2, 1]] - v[[2]], q[[2, 2]] - v[[2]]} /. Subscript[r, search] -> Subscript[r, eff] (1 + \[Gamma] (1 - \[Alpha]))]]`
 ```
 
 $$
@@ -243,11 +307,36 @@ $$
 
 Each condition is readable: waiting when high is worse if $r_{\text{wait}}$ is below the effective per-step reward $r_{\text{eff}} = r_{\text{search}}/(1 + \gamma(1-\alpha))$ of the search–recharge cycle, waiting when low is worse if $r_{\text{wait}} < \gamma\, r_{\text{eff}}$, and searching when low is worse if the expected rescue penalty $3(1 - \beta)$ exceeds $\beta(1 - \alpha\gamma)\, r_{\text{eff}}$. The general two-state chain shows the structure of {{< eqref "eq:mdp-neumann" >}} with nothing specific to robots.
 
-{{< marginnote >}}$\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$ for a two-state chain that stays in state $1$ with probability $p$ and in state $2$ with probability $q$.{{< /marginnote >}}
+{{< marginnote >}}A two-state chain that stays in state $1$ with probability $p$ and in state $2$ with probability $q$.{{< /marginnote >}}
 
 ```js
-const chainP = await wl`{{p, 1 - p}, {1 - q, q}}`
-const chainR = await wl`{Subscript[r, 1], Subscript[r, 2]}`
+const chainP = await show`{{p, 1 - p}, {1 - q, q}}`
+```
+
+$$
+\mathbf{P} =
+\left(
+\begin{array}{cc}
+ p & 1-p \\
+ 1-q & q \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Its expected rewards, one per state.{{< /marginnote >}}
+
+```js
+const chainR = await show`{Subscript[r, 1], Subscript[r, 2]}`
+```
+
+$$
+\mathbf{r} =
+\left\{r_1,r_2\right\}
+$$
+
+{{< marginnote >}}$\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$ for the chain.{{< /marginnote >}}
+
+```js
 const chainV = await show`Simplify[Inverse[IdentityMatrix[2] - \[Gamma] ${chainP}] . ${chainR}]`
 ```
 
@@ -273,20 +362,59 @@ This is the first appearance of the **average reward**{{< index "average reward"
 
 Finally, the gridworld of the book's Example 3.5: a $5 \times 5$ grid, four deterministic moves, reward $-1$ for bumping into the edge, and two special cells $A$ (row 1, column 2) and $B$ (row 1, column 4) that teleport the agent to $A'$ and $B'$ with rewards $+10$ and $+5$. For the equiprobable random policy and $\gamma = 9/10$, {{< eqref "eq:mdp-matrix" >}} is a $25 \times 25$ system with rational coefficients, which the kernel solves exactly.
 
-{{< marginnote >}}Build $\mathbf{P}_\pi$ and $\mathbf{r}_\pi$ for the uniform random policy, solve exactly in rationals, and print to one decimal: these are the book's values for Figure 3.2, now verified.{{< /marginnote >}}
+{{< marginnote >}}The dynamics $\operatorname{step}$ of the gridworld: from cell $s = (\text{row}, \text{column})$ with move $a$, the next cell and the reward. $A$ and $B$ teleport whatever the move; otherwise the move is clipped to the grid, and a move off the grid leaves the agent in place with reward $-1$.{{< /marginnote >}}
 
 ```js
-const gridStep = await wl`Function[{s, a}, Which[
-  s == {1, 2}, {{5, 2}, 10},
-  s == {1, 4}, {{3, 4}, 5},
-  1 <= (s + a)[[1]] <= 5 && 1 <= (s + a)[[2]] <= 5, {s + a, 0},
-  True, {s, -1}]]`
-const gridMoves = await wl`{{-1, 0}, {1, 0}, {0, 1}, {0, -1}}`
-const gridStates = await wl`Tuples[{Range[5], Range[5]}]`
-const gridPr = await wl`Table[Total[Table[UnitVector[25, First[FirstPosition[${gridStates}, ${gridStep}[s, a][[1]]]]]/4, {a, ${gridMoves}}]], {s, ${gridStates}}]`
-const gridRr = await wl`Table[Total[Table[${gridStep}[s, a][[2]]/4, {a, ${gridMoves}}]], {s, ${gridStates}}]`
-const gridV = await wl`LinearSolve[IdentityMatrix[25] - 9/10 ${gridPr}, ${gridRr}]`
-const gridShow = await show`NumberForm[N[Partition[${gridV}, 5]], {3, 1}]`
+const gridStep = await show`Function[{s, a}, Which[s == {1, 2}, {{5, 2}, 10}, s == {1, 4}, {{3, 4}, 5}, True, {Clip[s + a, {1, 5}], If[Clip[s + a, {1, 5}] == s + a, 0, -1]}]]`
+```
+
+$$
+\begin{aligned}
+\operatorname{step} = {} & \{s,a\}\mapsto \text{Which}[s=\{1,2\},\{\{5,2\},10\},s=\{1,4\},\{\{3,4\},5\}, \\ &\qquad \text{True},\{\text{Clip}[s+a,\{1,5\}],\text{If}[\text{Clip}[s+a,\{1,5\}]=s+a,0,-1]\}]
+\end{aligned}
+$$
+
+{{< marginnote >}}The four moves: up, down, right, left.{{< /marginnote >}}
+
+```js
+const gridMoves = await show`{{-1, 0}, {1, 0}, {0, 1}, {0, -1}}`
+```
+
+$$
+\mathcal{A} =
+\left(
+\begin{array}{cc}
+ -1 & 0 \\
+ 1 & 0 \\
+ 0 & 1 \\
+ 0 & -1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The expected one-step reward of the uniform random policy in each cell: $+10$ and $+5$ at $A$ and $B$, and a penalty of $-1/4$ per wall next to a cell.{{< /marginnote >}}
+
+```js
+const gridR = await show`Table[Mean[Table[${gridStep}[{i, j}, a][[2]], {a, ${gridMoves}}]], {i, 5}, {j, 5}]`
+```
+
+$$
+\mathbf{r}_\pi =
+\left(
+\begin{array}{ccccc}
+ -\frac{1}{2} & 10 & -\frac{1}{4} & 5 & -\frac{1}{2} \\
+ -\frac{1}{4} & 0 & 0 & 0 & -\frac{1}{4} \\
+ -\frac{1}{4} & 0 & 0 & 0 & -\frac{1}{4} \\
+ -\frac{1}{4} & 0 & 0 & 0 & -\frac{1}{4} \\
+ -\frac{1}{2} & -\frac{1}{4} & -\frac{1}{4} & -\frac{1}{4} & -\frac{1}{2} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Build $\mathbf{P}_\pi$ for the uniform random policy (cell $(i, j)$ is state $5(i-1) + j$), solve {{< eqref "eq:mdp-matrix" >}} exactly in rationals, and print to one decimal: these are the book's values for Figure 3.2, now verified.{{< /marginnote >}}
+
+```js
+const gridShow = await show`NumberForm[N[Partition[LinearSolve[IdentityMatrix[25] - 9/10 Table[Mean[Table[UnitVector[25, {5, 1} . ${gridStep}[s, a][[1]] - 5], {a, ${gridMoves}}]], {s, Tuples[{Range[5], Range[5]}]}], Flatten[${gridR}]], 5]], {3, 1}]`
 ```
 
 $$
@@ -353,11 +481,21 @@ The theorem also explains why we restrict attention to stationary policies $\pi(
 
 The recycling robot has $2 \times 3 = 6$ deterministic policies, so we can check the theorem by brute force. We fix $\alpha = 4/5$, $\beta = 3/5$, $r_{\text{search}} = 2$, $r_{\text{wait}} = 1$, $\gamma = 9/10$ and evaluate every policy exactly.
 
+{{< marginnote >}}The numbers $\vartheta$ of the example.{{< /marginnote >}}
+
+```js
+const robotNums = await show`{\[Alpha] -> 4/5, \[Beta] -> 3/5, Subscript[r, search] -> 2, Subscript[r, wait] -> 1, \[Gamma] -> 9/10}`
+```
+
+$$
+\vartheta =
+\left\{\alpha \to \frac{4}{5},\beta \to \frac{3}{5},r_{\text{search}}\to 2,r_{\text{wait}}\to 1,\gamma \to \frac{9}{10}\right\}
+$$
+
 {{< marginnote >}}Rows: the policy as (action in $\mathsf{high}$, action in $\mathsf{low}$) with $1 = \mathsf{search}$, $2 = \mathsf{wait}$, $3 = \mathsf{recharge}$, then $v_\pi(\mathsf{high})$ and $v_\pi(\mathsf{low})$ in exact arithmetic. One row, $(1, 3)$, dominates all others in *both* states.{{< /marginnote >}}
 
 ```js
-const robotNums = await wl`{\[Alpha] -> 4/5, \[Beta] -> 3/5, Subscript[r, search] -> 2, Subscript[r, wait] -> 1, \[Gamma] -> 9/10}`
-const robotTable = await show`Table[Join[pol, ${robotEval}[pol] /. ${robotNums}], {pol, Tuples[{{1, 2}, {1, 2, 3}}]}]`
+const robotTable = await show`Table[Join[pol, ${robotEval}[pol, ${robotP}, ${robotR}] /. ${robotNums}], {pol, Tuples[{{1, 2}, {1, 2, 3}}]}]`
 ```
 
 $$
@@ -379,7 +517,7 @@ That a single policy wins in every state at once is the content of the theorem: 
 {{< marginnote >}}The residual $T_* v - v$ at $v = v_{(1,3)}$, and the greedy action in each state: $\{0, 0\}$ and $\{1, 3\}$.{{< /marginnote >}}
 
 ```js
-const robotBOE = await show`With[{q = ${robotQ}[${vSearchRecharge}] /. ${robotNums}, v = ${vSearchRecharge} /. ${robotNums}}, {Map[Max, q] - v, Map[First[Ordering[#, -1]] &, q]}]`
+const robotBOE = await show`With[{q = ${robotQ}[${vSearchRecharge}, ${robotP}, ${robotR}] /. ${robotNums}, v = ${vSearchRecharge} /. ${robotNums}}, {Map[Max, q] - v, Map[First[Ordering[#, -1]] &, q]}]`
 ```
 
 $$
@@ -503,7 +641,7 @@ By {{< eqref "eq:mdp-qstar-vstar" >}}, $q_*$ is the one-step lookahead of $v_*$;
 {{< marginnote >}}$q_*$ from $v_* = (1000/59, 900/59)$, and the residual of the $q_*$ optimality equation (all zeros).{{< /marginnote >}}
 
 ```js
-const robotQstar = await show`With[{q = ${robotQ}[${vSearchRecharge}] /. ${robotNums}}, {q, (${robotQ}[Map[Max, q]] /. ${robotNums}) - q}]`
+const robotQstar = await show`With[{q = ${robotQ}[${vSearchRecharge}, ${robotP}, ${robotR}] /. ${robotNums}}, {q, (${robotQ}[Map[Max, q], ${robotP}, ${robotR}] /. ${robotNums}) - q}]`
 ```
 
 $$

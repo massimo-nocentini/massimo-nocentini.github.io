@@ -57,10 +57,19 @@ In $\sum_k \gamma^{k-t}\delta_k$ the term $+\gamma^{k-t+1}V(S_{k+1})$ of $\delta
 
 The cancellation is easy to watch. Write $R_k$ and $V_k$ for $R_{t+k}$ and $V(S_{t+k})$ and sum four TD errors.
 
-{{< marginnote >}}A TD error as a pure function of its index, then $\sum_{k=0}^{3}\gamma^k\delta_k$ expanded: every intermediate $V_k$ cancels, and the four-step return minus $V_0$ remains.{{< /marginnote >}}
+{{< marginnote >}}The TD error $\delta_k$ as a pure function of its index.{{< /marginnote >}}
 
 ```js
-const tdErr = await wl`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[V, k + 1] - Subscript[V, k]]`
+const tdErr = await show`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[V, k + 1] - Subscript[V, k]]`
+```
+
+$$
+\delta = \{k\}\mapsto R_{k+1}+\gamma  V_{k+1}-V_k
+$$
+
+{{< marginnote >}}$\sum_{k=0}^{3}\gamma^k\delta_k$ expanded: every intermediate $V_k$ cancels, and the four-step return minus $V_0$ remains.{{< /marginnote >}}
+
+```js
 const tdSum4 = await show`Expand[Sum[\[Gamma]^k ${tdErr}[k], {k, 0, 3}]]`
 ```
 
@@ -100,16 +109,66 @@ The proof says more than the statement. The weights in row $s$ of $\mathbf{P}_\p
 
 The identity in the proof can be checked on a random walk with three nonterminal states $1, 2, 3$. From each state the walk steps right with probability $p$ and left with probability $1-p$. Leaving on the left gives reward $0$, and leaving on the right gives reward $1$. The estimates $V_1, V_2, V_3$ are arbitrary symbols.
 
-{{< marginnote >}}The substochastic matrix $\mathbf{P}_\pi$, the expected reward $\mathbf{r}_\pi$ (only state $3$ can exit right), $v_\pi = (\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}\mathbf{r}_\pi$, and the expected three-step return built from powers of $\mathbf{P}_\pi$. The display is the gap between the two sides of the theorem's identity, $\mathbb{E}[G_{t:t+3}] - v_\pi - \gamma^3\mathbf{P}_\pi^3(V - v_\pi)$.{{< /marginnote >}}
+{{< marginnote >}}The substochastic matrix $\mathbf{P}_\pi$ among the nonterminal states: its first and last rows lose the mass of the exits.{{< /marginnote >}}
 
 ```js
-const chainP = await wl`{{0, p, 0}, {1 - p, 0, p}, {0, 1 - p, 0}}`
-const chainR = await wl`{0, 0, p}`
-const vChain = await wl`Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${chainP}] . ${chainR}]`
-const vEst = await wl`{Subscript[V, 1], Subscript[V, 2], Subscript[V, 3]}`
-const powP = await wl`Function[{k, x}, Nest[Function[y, ${chainP} . y], x, k]]`
-const expG = await wl`Function[{n}, Sum[\[Gamma]^k ${powP}[k, ${chainR}], {k, 0, n - 1}] + \[Gamma]^n ${powP}[n, ${vEst}]]`
-const gapCheck = await show`Simplify[${expG}[3] - ${vChain} - \[Gamma]^3 ${powP}[3, ${vEst} - ${vChain}]]`
+const chainP = await show`{{0, p, 0}, {1 - p, 0, p}, {0, 1 - p, 0}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{ccc}
+ 0 & p & 0 \\
+ 1-p & 0 & p \\
+ 0 & 1-p & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The expected reward $\mathbf{r}_\pi$: only state $3$ can exit right.{{< /marginnote >}}
+
+```js
+const chainR = await show`{0, 0, p}`
+```
+
+$$
+\mathbf{r}_\pi = \{0,0,p\}
+$$
+
+{{< marginnote >}}The true values $v_\pi = (\mathbf{I} - \gamma\mathbf{P}_\pi)^{-1}\mathbf{r}_\pi$.{{< /marginnote >}}
+
+```js
+const vChain = await show`Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${chainP}] . ${chainR}]`
+```
+
+$$
+v_\pi = \left\{\frac{p^3 \gamma ^2}{1-2 p \gamma ^2+2 p^2 \gamma ^2},\frac{p^2 \gamma }{1-2 p \gamma ^2+2 p^2 \gamma ^2},\frac{p \left(1-p \gamma ^2+p^2 \gamma ^2\right)}{1-2 p \gamma ^2+2 p^2 \gamma ^2}\right\}
+$$
+
+{{< marginnote >}}Arbitrary estimates $V$ to bootstrap from.{{< /marginnote >}}
+
+```js
+const vEst = await show`{Subscript[V, 1], Subscript[V, 2], Subscript[V, 3]}`
+```
+
+$$
+V = \left\{V_1,V_2,V_3\right\}
+$$
+
+{{< marginnote >}}The expected $n$-step return from each state, by $n$ backward applications of the one-step expectation $g \mapsto \mathbf{r}_\pi + \gamma\mathbf{P}_\pi g$, starting from the bootstrap values $V$.{{< /marginnote >}}
+
+```js
+const expG = await show`Function[{n, P, r, V}, Nest[Function[g, r + \[Gamma] P . g], V, n]]`
+```
+
+$$
+\mathbb{E}_\pi G = \{n,P,r,V\}\mapsto \text{Nest}[g\mapsto r+\gamma  P.g,V,n]
+$$
+
+{{< marginnote >}}The gap between the two sides of the theorem's identity, $\mathbb{E}[G_{t:t+3}] - v_\pi - \gamma^3\mathbf{P}_\pi^3(V - v_\pi)$, vanishes.{{< /marginnote >}}
+
+```js
+const gapCheck = await show`Simplify[${expG}[3, ${chainP}, ${chainR}, ${vEst}] - ${vChain} - \[Gamma]^3 MatrixPower[${chainP}, 3] . (${vEst} - ${vChain})]`
 ```
 
 $$
@@ -119,7 +178,7 @@ $$
 {{< marginnote >}}Row sums of $\mathbf{P}_\pi^3$, the probabilities of still being in the walk after three steps. Each is at most $1/2$ for every $p$, so here the error shrinks by at least $\gamma^3/2$.{{< /marginnote >}}
 
 ```js
-const rowSums3 = await show`Factor[${powP}[3, {1, 1, 1}]]`
+const rowSums3 = await show`Factor[MatrixPower[${chainP}, 3] . {1, 1, 1}]`
 ```
 
 $$
@@ -246,12 +305,30 @@ $$
 
 The control variate leaves the mean alone. Its job is the variance. Take two actions with $b = (\beta, 1-\beta)$ and $\pi = (p, 1-p)$, and suppose that both lead to the same continuation value $x$, so that the choice of action is irrelevant and $V(s) = x$ is already correct. Then the crude target $\rho_tx$ is still noisy, while the control-variate target is exactly right.
 
-{{< marginnote >}}Variance under $b$ of the crude target $\rho\,x$ and of the control-variate target $\rho\,x + (1-\rho)\,x$, with $\rho = p/\beta$ or $(1-p)/(1-\beta)$. The first is $x^2\operatorname{Var}_b(\rho)$, the second vanishes.{{< /marginnote >}}
+{{< marginnote >}}The variance under $b$ of a target that takes the values $y = (y_1, y_2)$ after the two actions.{{< /marginnote >}}
 
 ```js
-const varB = await wl`Function[{f}, Module[{m = \[Beta] f[1] + (1 - \[Beta]) f[2]}, \[Beta] (f[1] - m)^2 + (1 - \[Beta]) (f[2] - m)^2]]`
-const rhoAct = await wl`Function[{a}, If[a == 1, p/\[Beta], (1 - p)/(1 - \[Beta])]]`
-const cvVar = await show`Factor[{${varB}[Function[{a}, ${rhoAct}[a] x]], ${varB}[Function[{a}, ${rhoAct}[a] x + (1 - ${rhoAct}[a]) x]]}]`
+const varB = await show`Function[{y}, {\[Beta], 1 - \[Beta]} . (y - {\[Beta], 1 - \[Beta]} . y)^2]`
+```
+
+$$
+\operatorname{Var}_b = \{y\}\mapsto \{\beta ,1-\beta \}.(y-\{\beta ,1-\beta \}.y)^2
+$$
+
+{{< marginnote >}}The importance-sampling ratio $\rho = \pi(a)/b(a)$ of each action.{{< /marginnote >}}
+
+```js
+const rhoB = await show`{p/\[Beta], (1 - p)/(1 - \[Beta])}`
+```
+
+$$
+\rho = \left\{\frac{p}{\beta },\frac{1-p}{1-\beta }\right\}
+$$
+
+{{< marginnote >}}Variance of the crude target $\rho\,x$ and of the control-variate target $\rho\,x + (1-\rho)\,x$. The first is $x^2\operatorname{Var}_b(\rho)$, the second vanishes.{{< /marginnote >}}
+
+```js
+const cvVar = await show`Factor[{${varB}[${rhoB} x], ${varB}[${rhoB} x + (1 - ${rhoB}) x]}]`
 ```
 
 $$
@@ -294,22 +371,52 @@ The recursion ends with $G_{t+n-1:t+n} - Q(S_{t+n-1}, A_{t+n-1}) = \delta_{t+n-1
 
 We implement the recursion {{< eqref "eq:nstep-tb" >}} as a fold from the horizon backwards. Write $R_k$, $\pi_k = \pi(A_{t+k} \mid S_{t+k})$, $q_k = Q(S_{t+k}, A_{t+k})$ and $\bar V_k = \bar V(S_{t+k})$ for the quantities $k$ steps after $t$. The sum over the untaken actions is then $\bar V_k - \pi_kq_k$.
 
-{{< marginnote >}}The three-step tree-backup return, written with $L_k = \bar V_k - \pi_kq_k$, the $\pi$-weighted value of the leaves (untaken actions) hanging from the $k$th state of the spine. Reward $R_k$ and the leaves $L_{k-1}$ beside it are weighted by $\gamma^{k-1}\pi_1\cdots\pi_{k-1}$, the probability under $\pi$ of the spine actions that lead to them. There is no importance-sampling ratio anywhere.{{< /marginnote >}}
+{{< marginnote >}}One step of the recursion {{< eqref "eq:nstep-tb" >}}: from the return $g = G_{t+k:t+3}$ to the return of the state before it.{{< /marginnote >}}
 
 ```js
-const treeG = await wl`Function[{n}, Fold[Function[{g, k}, Subscript[R, k] + \[Gamma] (Subscript[OverBar[V], k] - Subscript[\[Pi], k] Subscript[q, k]) + \[Gamma] Subscript[\[Pi], k] g], Subscript[R, n] + \[Gamma] Subscript[OverBar[V], n], Range[n - 1, 1, -1]]]`
-const tree3 = await show`Expand[${treeG}[3] /. {Subscript[OverBar[V], 1] -> Subscript[L, 1] + Subscript[\[Pi], 1] Subscript[q, 1], Subscript[OverBar[V], 2] -> Subscript[L, 2] + Subscript[\[Pi], 2] Subscript[q, 2]}]`
+const treeStep = await show`Function[{g, k}, Subscript[R, k] + \[Gamma] (Subscript[OverBar[V], k] - Subscript[\[Pi], k] Subscript[q, k]) + \[Gamma] Subscript[\[Pi], k] g]`
+```
+
+$$
+\operatorname{step}_{\mathrm{TB}} = \{g,k\}\mapsto R_k+\gamma  \left(\bar{V}_k-\pi _k q_k\right)+\gamma  \pi _k g
+$$
+
+{{< marginnote >}}The three-step tree-backup return, folded from the horizon $G_{t+2:t+3} = R_3 + \gamma\bar V_3$ back to $t$.{{< /marginnote >}}
+
+```js
+const treeG3 = await show`Fold[${treeStep}, Subscript[R, 3] + \[Gamma] Subscript[OverBar[V], 3], {2, 1}]`
+```
+
+$$
+\begin{aligned}
+G_{t:t+3} = {} & R_1+\gamma  \left(-\pi _1 q_1+\bar{V}_1\right) \\ &\qquad +\gamma  \pi _1 \left(R_2+\gamma  \left(-\pi _2 q_2+\bar{V}_2\right)+\gamma  \pi _2 \left(R_3+\gamma  \bar{V}_3\right)\right)
+\end{aligned}
+$$
+
+{{< marginnote >}}The same return written with $L_k = \bar V_k - \pi_kq_k$, the $\pi$-weighted value of the leaves (untaken actions) hanging from the $k$th state of the spine. Reward $R_k$ and the leaves $L_{k-1}$ beside it are weighted by $\gamma^{k-1}\pi_1\cdots\pi_{k-1}$, the probability under $\pi$ of the spine actions that lead to them. There is no importance-sampling ratio anywhere.{{< /marginnote >}}
+
+```js
+const tree3 = await show`Expand[${treeG3} /. {Subscript[OverBar[V], 1] -> Subscript[L, 1] + Subscript[\[Pi], 1] Subscript[q, 1], Subscript[OverBar[V], 2] -> Subscript[L, 2] + Subscript[\[Pi], 2] Subscript[q, 2]}]`
 ```
 
 $$
 G_{t:t+3} = \gamma  L_1+\gamma ^2 L_2 \pi _1+R_1+\gamma  \pi _1 R_2+\gamma ^2 \pi _1 \pi _2 R_3+\gamma ^3 \pi _1 \pi _2 \bar{V}_3
 $$
 
-{{< marginnote >}}{{< xref "prop:nstep-tb-sum" "full" >}} for $n = 3$: the recursive return minus $q_0 + \sum_{k=0}^{2}\delta_k\prod_{i=1}^{k}\gamma\pi_i$, with $\delta_k = R_{k+1} + \gamma\bar V_{k+1} - q_k$.{{< /marginnote >}}
+{{< marginnote >}}The Expected Sarsa TD error $\delta_k$ of {{< xref "prop:nstep-tb-sum" "full" >}}.{{< /marginnote >}}
 
 ```js
-const treeDelta = await wl`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[OverBar[V], k + 1] - Subscript[q, k]]`
-const treeSumCheck = await show`Simplify[${treeG}[3] - (Subscript[q, 0] + Sum[${treeDelta}[k] Product[\[Gamma] Subscript[\[Pi], i], {i, 1, k}], {k, 0, 2}])]`
+const treeDelta = await show`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[OverBar[V], k + 1] - Subscript[q, k]]`
+```
+
+$$
+\delta = \{k\}\mapsto R_{k+1}+\gamma  \bar{V}_{k+1}-q_k
+$$
+
+{{< marginnote >}}{{< xref "prop:nstep-tb-sum" "full" >}} for $n = 3$: the recursive return minus $q_0 + \sum_{k=0}^{2}\delta_k\prod_{i=1}^{k}\gamma\pi_i$.{{< /marginnote >}}
+
+```js
+const treeSumCheck = await show`Simplify[${treeG3} - (Subscript[q, 0] + Sum[${treeDelta}[k] Product[\[Gamma] Subscript[\[Pi], i], {i, 1, k}], {k, 0, 2}])]`
 ```
 
 $$
@@ -366,11 +473,20 @@ For fixed $Q$ and $h < T$: (i) with $\sigma \equiv 0$, {{< eqref "eq:nstep-qsigm
 
 ### In Wolfram Language {#sec:nstep-wl-qsigma}
 
-{{< marginnote >}}The $Q(\sigma)$ return {{< eqref "eq:nstep-qsigma" >}} as a fold started at $G_{h:h} = q_n$. With $\sigma_k \to 0$ we subtract the tree-backup return, and with $\sigma_k \to 1$, $\rho_k \to 1$ we subtract the three-step Sarsa return. What remains is $0$, and then exactly the zero-mean sum $\sum_{k=1}^{3}\gamma^k(\bar V_k - q_k)$.{{< /marginnote >}}
+{{< marginnote >}}One step of the $Q(\sigma)$ recursion {{< eqref "eq:nstep-qsigma" >}}, from $g = G_{t+k:h}$ back one step.{{< /marginnote >}}
 
 ```js
-const qSigmaG = await wl`Function[{n}, Fold[Function[{g, k}, Subscript[R, k] + \[Gamma] (Subscript[\[Sigma], k] Subscript[\[Rho], k] + (1 - Subscript[\[Sigma], k]) Subscript[\[Pi], k]) (g - Subscript[q, k]) + \[Gamma] Subscript[OverBar[V], k]], Subscript[q, n], Range[n, 1, -1]]]`
-const qSigmaEnds = await show`Simplify[{(${qSigmaG}[3] /. Subscript[\[Sigma], _] -> 0) - ${treeG}[3], (${qSigmaG}[3] /. {Subscript[\[Sigma], _] -> 1, Subscript[\[Rho], _] -> 1}) - (Sum[\[Gamma]^(k - 1) Subscript[R, k], {k, 3}] + \[Gamma]^3 Subscript[q, 3])}]`
+const qSigmaStep = await show`Function[{g, k}, Subscript[R, k] + \[Gamma] (Subscript[\[Sigma], k] Subscript[\[Rho], k] + (1 - Subscript[\[Sigma], k]) Subscript[\[Pi], k]) (g - Subscript[q, k]) + \[Gamma] Subscript[OverBar[V], k]]`
+```
+
+$$
+\operatorname{step}_{\sigma} = \{g,k\}\mapsto R_k+\gamma  \left(\sigma _k \rho _k+\left(1-\sigma _k\right) \pi _k\right) \left(g-q_k\right)+\gamma  \bar{V}_k
+$$
+
+{{< marginnote >}}The three-step $Q(\sigma)$ return, folded from $G_{h:h} = q_3$. With $\sigma_k \to 0$ we subtract the tree-backup return, and with $\sigma_k \to 1$, $\rho_k \to 1$ we subtract the three-step Sarsa return. What remains is $0$, and then exactly the zero-mean sum $\sum_{k=1}^{3}\gamma^k(\bar V_k - q_k)$.{{< /marginnote >}}
+
+```js
+const qSigmaEnds = await show`Simplify[{(Fold[${qSigmaStep}, Subscript[q, 3], {3, 2, 1}] /. Subscript[\[Sigma], _] -> 0) - ${treeG3}, (Fold[${qSigmaStep}, Subscript[q, 3], {3, 2, 1}] /. {Subscript[\[Sigma], _] -> 1, Subscript[\[Rho], _] -> 1}) - (Sum[\[Gamma]^(k - 1) Subscript[R, k], {k, 3}] + \[Gamma]^3 Subscript[q, 3])}]`
 ```
 
 $$
@@ -406,16 +522,49 @@ The whole chapter fits in this one box. $\sigma$ decides, at each step, whether 
 
 The contraction factor $\gamma$ is a worst case, and longer traces do better. The simplest example shows how much better: one state, two actions, both returning to the same state. If $Q - q_\pi$ is a constant $d$, the expected trace product after $t$ steps is $\bar c^{\,t}$ with $\bar c = \mathbb{E}_b[c]$, and the series of weighted TD errors can be summed in closed form. For Retrace, $\bar c = \lambda\sum_a\min\bigl(\pi(a), b(a)\bigr)$.
 
-{{< marginnote >}}The one-state operator, with $\pi = (\pi_1, 1-\pi_1)$, $b = (\mu_1, 1-\mu_1)$, traces $c_1, c_2$ and error $Q - q_\pi = (d, d)$. Each TD error is $\gamma\,\pi\cdot(Q - q_\pi) - (Q - q_\pi)_a$, and the series is summed symbolically. The display is the factor by which the error shrinks, written in terms of $\bar c = \mu_1c_1 + (1-\mu_1)c_2$, followed by its values at $\bar c = 0$ (one-step Expected Sarsa) and $\bar c = 1$ (on-policy, $\lambda = 1$).{{< /marginnote >}}
+{{< marginnote >}}The one-state operator, with $\pi = (\pi_1, 1-\pi_1)$ and error $Q - q_\pi = (d, d)$: the TD error $\gamma\,\pi\cdot(Q - q_\pi) - (Q - q_\pi)_a$ after each action $a$.{{< /marginnote >}}
 
 ```js
-const piOne = await wl`{Subscript[\[Pi], 1], 1 - Subscript[\[Pi], 1]}`
-const muOne = await wl`{Subscript[\[Mu], 1], 1 - Subscript[\[Mu], 1]}`
-const cOne = await wl`{Subscript[c, 1], Subscript[c, 2]}`
-const errOne = await wl`{d, d}`
-const deltaOne = await wl`\[Gamma] ${piOne} . ${errOne} - ${errOne}`
-const tailOne = await wl`Sum[\[Gamma]^t (${muOne} . ${cOne})^(t - 1), {t, 1, Infinity}, Assumptions -> 0 <= \[Gamma] < 1 && 0 <= ${muOne} . ${cOne} <= 1] (${muOne} . (${cOne} ${deltaOne}))`
-const shrink = await wl`Simplify[((${errOne} + ${deltaOne} + ${tailOne})/d)[[1]] /. Subscript[c, 2] -> (OverBar[c] - Subscript[\[Mu], 1] Subscript[c, 1])/(1 - Subscript[\[Mu], 1])]`
+const deltaOne = await show`Simplify[\[Gamma] {Subscript[\[Pi], 1], 1 - Subscript[\[Pi], 1]} . {d, d} - {d, d}]`
+```
+
+$$
+(\delta_a)_a = \{d (-1+\gamma ),d (-1+\gamma )\}
+$$
+
+{{< marginnote >}}With $b = (\mu_1, 1-\mu_1)$ and traces $c_1, c_2$, the expected trace $\bar c$.{{< /marginnote >}}
+
+```js
+const cBarOne = await show`{Subscript[\[Mu], 1], 1 - Subscript[\[Mu], 1]} . {Subscript[c, 1], Subscript[c, 2]}`
+```
+
+$$
+\bar c = c_2 \left(1-\mu _1\right)+c_1 \mu _1
+$$
+
+{{< marginnote >}}The series of the TD errors weighted by $\gamma^t\bar c^{\,t-1}$ and by the trace of the first action, summed symbolically.{{< /marginnote >}}
+
+```js
+const tailOne = await show`Simplify[Sum[\[Gamma]^t ${cBarOne}^(t - 1), {t, 1, Infinity}, Assumptions -> 0 <= \[Gamma] < 1 && 0 <= ${cBarOne} <= 1] ({Subscript[\[Mu], 1], 1 - Subscript[\[Mu], 1]} . ({Subscript[c, 1], Subscript[c, 2]} ${deltaOne}))]`
+```
+
+$$
+\sum_{t\ge1}\gamma^t\bar c^{\,t-1}\,\mathbb{E}_b[c_A\delta_A] = -\frac{d (-1+\gamma ) \gamma  \left(c_2 \left(-1+\mu _1\right)-c_1 \mu _1\right)}{1+\gamma  c_2 \left(-1+\mu _1\right)-\gamma  c_1 \mu _1}
+$$
+
+{{< marginnote >}}The factor $\eta$ by which the error shrinks, written in terms of $\bar c$.{{< /marginnote >}}
+
+```js
+const shrink = await show`Simplify[((({d, d} + ${deltaOne} + ${tailOne})/d)[[1]]) /. Subscript[c, 2] -> (OverBar[c] - Subscript[\[Mu], 1] Subscript[c, 1])/(1 - Subscript[\[Mu], 1])]`
+```
+
+$$
+\eta(\bar c) = \frac{\gamma  \left(-1+\bar{c}\right)}{-1+\gamma  \bar{c}}
+$$
+
+{{< marginnote >}}The factor and its values at $\bar c = 0$ (one-step Expected Sarsa) and $\bar c = 1$ (on-policy, $\lambda = 1$).{{< /marginnote >}}
+
+```js
 const retraceShrink = await show`{${shrink}, ${shrink} /. OverBar[c] -> 0, ${shrink} /. OverBar[c] -> 1}`
 ```
 
@@ -452,11 +601,20 @@ and verify the identity symbolically for $h - t = 3$. Compare with the crude off
 {{< details summary="Solution" >}}
 From {{< eqref "eq:nstep-cv-v" >}}, $G_{t:h} - V(S_t) = \rho_t\bigl(R_{t+1} + \gamma G_{t+1:h} - V(S_t)\bigr) = \rho_t\delta_t + \gamma\rho_t\bigl(G_{t+1:h} - V(S_{t+1})\bigr)$. Unrolling until $G_{h:h} - V(S_h) = 0$ gives the sum, each TD error carrying the ratios of the actions up to and including its own. The crude target multiplies *all* errors by the full product $\rho_{t:h-1}$, so early TD errors also carry ratios of actions taken after them, which can only add variance. Below, $\rho_k$, $R_k$ and $V_k$ denote $\rho_{t+k}$, $R_{t+k}$ and $V(S_{t+k})$.
 
-{{< marginnote >}}The recursion {{< eqref "eq:nstep-cv-v" >}} as a fold from $G_{3:3} = V_3$, minus the ratio-weighted TD-error sum. The difference vanishes identically.{{< /marginnote >}}
+{{< marginnote >}}One step of the recursion {{< eqref "eq:nstep-cv-v" >}}, from $g = G_{k+1:h}$ to $G_{k:h}$.{{< /marginnote >}}
 
 ```js
-const cvG = await wl`Fold[Function[{g, k}, Subscript[\[Rho], k] (Subscript[R, k + 1] + \[Gamma] g) + (1 - Subscript[\[Rho], k]) Subscript[V, k]], Subscript[V, 3], {2, 1, 0}]`
-const cvSumCheck = await show`Simplify[${cvG} - (Subscript[V, 0] + Sum[\[Gamma]^k Product[Subscript[\[Rho], i], {i, 0, k}] ${tdErr}[k], {k, 0, 2}])]`
+const cvStep = await show`Function[{g, k}, Subscript[\[Rho], k] (Subscript[R, k + 1] + \[Gamma] g) + (1 - Subscript[\[Rho], k]) Subscript[V, k]]`
+```
+
+$$
+\operatorname{step}_{\mathrm{CV}} = \{g,k\}\mapsto \rho _k \left(R_{k+1}+\gamma  g\right)+\left(1-\rho _k\right) V_k
+$$
+
+{{< marginnote >}}The recursion as a fold from $G_{3:3} = V_3$, minus the ratio-weighted TD-error sum. The difference vanishes identically.{{< /marginnote >}}
+
+```js
+const cvSumCheck = await show`Simplify[Fold[${cvStep}, Subscript[V, 3], {2, 1, 0}] - (Subscript[V, 0] + Sum[\[Gamma]^k Product[Subscript[\[Rho], i], {i, 0, k}] ${tdErr}[k], {k, 0, 2}])]`
 ```
 
 $$
@@ -491,18 +649,34 @@ Let $\pi$ be greedy and $b$ be $\varepsilon$-greedy over $m$ actions, and suppos
 {{< details summary="Solution" >}}
 The error $\delta_{t+k}$ has nonzero weight if and only if $A_{t+1}, \dots, A_{t+k}$ are all greedy, an event of probability $g^k$ under $b$. Hence the expected count is $\sum_{k=0}^{n-1}g^k$.
 
-{{< marginnote >}}The expected effective depth in closed form, its limit $1/(1-g)$ for $n \to \infty$ in terms of $\varepsilon$ and $m$, and that limit at $\varepsilon = 1/10$, $m = 4$: about $13$ steps, however large $n$ is.{{< /marginnote >}}
+{{< marginnote >}}The expected effective depth in closed form.{{< /marginnote >}}
 
 ```js
-const tbDepth = await wl`Sum[g^k, {k, 0, n - 1}]`
-const tbDepthVals = await show`{Simplify[${tbDepth}], Simplify[1/(1 - g) /. g -> 1 - \[Epsilon] + \[Epsilon]/m], Limit[${tbDepth} /. g -> 1 - 1/10 + 1/40, n -> Infinity]}`
+const tbDepth = await show`Simplify[Sum[g^k, {k, 0, n - 1}]]`
 ```
 
 $$
-\begin{aligned}
-&\Bigl(\sum_{k=0}^{n-1}g^k,\; \lim_{n\to\infty}\sum_{k=0}^{n-1}g^k,\; \text{its value at } \varepsilon = \tfrac{1}{10}, m = 4\Bigr) \\
-&= \left\{\frac{-1+g^n}{-1+g},\frac{m}{(-1+m) \epsilon },\frac{40}{3}\right\}
-\end{aligned}
+\sum_{k=0}^{n-1}g^k = \frac{-1+g^n}{-1+g}
+$$
+
+{{< marginnote >}}Its limit $1/(1-g)$ for $n \to \infty$, in terms of $\varepsilon$ and $m$.{{< /marginnote >}}
+
+```js
+const tbDepthLim = await show`Simplify[Limit[${tbDepth}, n -> Infinity, Assumptions -> 0 < g < 1] /. g -> 1 - \[Epsilon] + \[Epsilon]/m]`
+```
+
+$$
+\lim_{n\to\infty}\sum_{k=0}^{n-1}g^k = \frac{m}{(-1+m) \epsilon }
+$$
+
+{{< marginnote >}}That limit at $\varepsilon = 1/10$, $m = 4$: about $13$ steps, however large $n$ is.{{< /marginnote >}}
+
+```js
+const tbDepthVal = await show`${tbDepthLim} /. {\[Epsilon] -> 1/10, m -> 4}`
+```
+
+$$
+\lim_{n\to\infty}\sum_{k=0}^{n-1}g^k\Big|_{\varepsilon = 1/10,\, m = 4} = \frac{40}{3}
 $$
 
 The limit is $1/(\varepsilon(1 - 1/m)) = 40/3$. With more exploration, the depth shrinks quickly. This is why Retrace replaces $\pi(A \mid S)$ by $\min(1, \rho)$, which equals $1$ on greedy actions and is cut only by actions the target policy would not take.
@@ -522,10 +696,19 @@ and check it symbolically for $n = 3$ with $t + n < T$.
 {{< details summary="Solution" >}}
 The sum telescopes as in {{< xref "prop:nstep-td-sum" "full" >}}: the term $+\gamma^{k-t+1}Q_k(S_{k+1}, A_{k+1})$ of the $k$th error cancels $-\gamma^{k+1-t}Q_k(S_{k+1}, A_{k+1})$ in the next. The novelty is the time index of $Q$. Each pair is evaluated with the *same* estimate $Q_k$ in both places, because the $k$th error uses $Q_k$ for the successor and the $(k+1)$st uses $Q_{(k+1)-1} = Q_k$ for its own pair. What remains is $-Q_{t-1}(S_t, A_t)$, the rewards, and $\gamma^nQ_{t+n-1}(S_{t+n}, A_{t+n})$, the bootstrap term of {{< eqref "eq:nstep-return-q" >}}. If the episode ends first, the last term is $Q(\text{terminal}, \cdot) = 0$.
 
-{{< marginnote >}}Write $Q_k(S_j, A_j)$ as the symbol $Q_{k,j}$ (with $t = 0$), sum the three novel TD errors and subtract the Sarsa return $R_1 + \gamma R_2 + \gamma^2R_3 + \gamma^3Q_{2,3}$: only $-Q_{-1,0}$ is left.{{< /marginnote >}}
+{{< marginnote >}}Write $Q_k(S_j, A_j)$ as the symbol $Q_{k,j}$ (with $t = 0$): the novel TD error of step $k$.{{< /marginnote >}}
 
 ```js
-const sarsaErr = await wl`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[Q, k, k + 1] - Subscript[Q, k - 1, k]]`
+const sarsaErr = await show`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[Q, k, k + 1] - Subscript[Q, k - 1, k]]`
+```
+
+$$
+\delta = \{k\}\mapsto R_{k+1}+\gamma  Q_{k,k+1}-Q_{k-1,k}
+$$
+
+{{< marginnote >}}Sum the three novel TD errors and subtract the Sarsa return $R_1 + \gamma R_2 + \gamma^2R_3 + \gamma^3Q_{2,3}$: only $-Q_{-1,0}$ is left.{{< /marginnote >}}
+
+```js
 const sarsaSumCheck = await show`Expand[Sum[\[Gamma]^k ${sarsaErr}[k], {k, 0, 2}] - (Subscript[R, 1] + \[Gamma] Subscript[R, 2] + \[Gamma]^2 Subscript[R, 3] + \[Gamma]^3 Subscript[Q, 2, 3])]`
 ```
 

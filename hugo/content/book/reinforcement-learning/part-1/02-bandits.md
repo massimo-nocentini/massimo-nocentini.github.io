@@ -49,20 +49,29 @@ For each action $a$, the events "step $t$ explores and picks $a$" are independen
 
 Sutton and Barto's **10-armed testbed**{{< index "10-armed testbed" >}} draws $2000$ bandit problems with $q_*(a) \sim \mathcal{N}(0, 1)$ independently and rewards $R_t \sim \mathcal{N}(q_*(A_t), 1)$, and averages the learning curves of each method over them. On it the greedy method improves fastest at first, then levels off near reward $1$ per step: in about two thirds of the problems its first samples of the optimal action were disappointing and it never returned. The $\varepsilon$-greedy methods keep improving. The proposition predicts their limits: averaged over problems, $\max_a q_*(a)$ is the expected maximum of ten standard normals, and $\sum_a q_*(a)$ has mean zero.
 
-{{< marginnote >}}The best possible reward per step on the testbed, $\mathbb{E}[\max_a q_*(a)] = \int x \cdot 10\,\phi(x)\Phi(x)^9\,dx$, followed by the long-run reward and probability of the optimal action for $\varepsilon = 0.1$ and $\varepsilon = 0.01$.{{< /marginnote >}}
+{{< marginnote >}}The best possible reward per step on the testbed: the expected maximum of ten standard normals, $\int x \cdot 10\,\phi(x)\Phi(x)^9\,dx$, with $\phi$ and $\Phi$ the normal density and distribution function.{{< /marginnote >}}
 
 ```js
-const bestTestbed = await wl`NIntegrate[x 10 PDF[NormalDistribution[], x] CDF[NormalDistribution[], x]^9, {x, -Infinity, Infinity}]`
-await show`{${bestTestbed}, Table[{(1 - e) ${bestTestbed}, 1 - e + e/10}, {e, {1/10, 1/100}}]}`
+const bestTestbed = await show`NIntegrate[x 10 PDF[NormalDistribution[], x] CDF[NormalDistribution[], x]^9, {x, -Infinity, Infinity}]`
 ```
 
 $$
-\left\{1.53875,\left(
+\mathbb{E}[\max_a q_*(a)] = 1.53875
+$$
+
+{{< marginnote >}}The long-run reward $(1-\varepsilon)\,\mathbb{E}[\max_a q_*(a)]$ and probability $1 - \varepsilon + \varepsilon/10$ of the optimal action, for $\varepsilon = 0.1$ (first row) and $\varepsilon = 0.01$.{{< /marginnote >}}
+
+```js
+await show`Table[{(1 - e) ${bestTestbed}, 1 - e + e/10}, {e, {1/10, 1/100}}]`
+```
+
+$$
+\bigl(\lim \mathbb{E}[R_t],\ \lim \Pr\{A_t = a_*\}\bigr)_{\varepsilon} = \left(
 \begin{array}{cc}
  1.38488 & \frac{91}{100} \\
  1.52337 & \frac{991}{1000} \\
 \end{array}
-\right)\right\}
+\right)
 $$
 
 So $\varepsilon = 0.1$ never selects the optimal action more than $91\%$ of the time and earns at most about $1.38$ per step, while $\varepsilon = 0.01$ eventually reaches $99.1\%$ and $1.52$, but takes roughly ten times longer to get there. The advantage of exploration depends on the task: noisier rewards call for more of it; deterministic rewards in a stationary problem call for almost none. But nonstationarity, the normal condition in reinforcement learning (where the policy itself changes the values being estimated), always calls for some.
@@ -244,7 +253,7 @@ await show`RSolve[{o[n] == o[n - 1] + \[Alpha] (1 - o[n - 1]), o[0] == 0}, o[n],
 ```
 
 $$
-\left\{\left\{o(n)\to 1-(1-\alpha )^n\right\}\right\}
+\bar o_n = \left\{\left\{o(n)\to 1-(1-\alpha )^n\right\}\right\}
 $$
 
 {{< marginnote >}}Run three updates with $\beta_n = \alpha / (1 - (1-\alpha)^n)$ from a symbolic $Q_1$: its coefficient is zero, and the rewards carry the renormalized weights of {{< eqref "eq:bandit-unbiased" >}}.{{< /marginnote >}}
@@ -381,11 +390,29 @@ Two remarks sharpen the theorem. First, the baseline is a free choice: it does n
 
 We verify the lemma and the theorem for three actions with symbolic preferences, values and baseline, and then ask which baseline minimizes the variance.
 
+{{< marginnote >}}The soft-max, mapping a vector of preferences to a probability distribution over the actions.{{< /marginnote >}}
+
+```js
+const softmax = await show`Function[h, Exp[h]/Total[Exp[h]]]`
+```
+
+$$
+\pi = h\mapsto \frac{\exp (h)}{\text{Total}[\exp (h)]}
+$$
+
+{{< marginnote >}}Three symbolic preferences.{{< /marginnote >}}
+
+```js
+const hVec = await show`{Subscript[H, 1], Subscript[H, 2], Subscript[H, 3]}`
+```
+
+$$
+\mathbf{H} = \left\{H_1,H_2,H_3\right\}
+$$
+
 {{< marginnote >}}The Jacobian of the soft-max minus $\pi(x)(\mathbb{1}_{a=x} - \pi(a))$, for $k = 3$: identically zero.{{< /marginnote >}}
 
 ```js
-const softmax = await wl`Function[h, Exp[h]/Total[Exp[h]]]`
-const hVec = await wl`{Subscript[H, 1], Subscript[H, 2], Subscript[H, 3]}`
 await show`Simplify[Table[D[${softmax}[${hVec}][[x]], ${hVec}[[a]]] - ${softmax}[${hVec}][[x]] (KroneckerDelta[a, x] - ${softmax}[${hVec}][[a]]), {x, 3}, {a, 3}]]`
 ```
 
@@ -399,10 +426,19 @@ $$
 \right)
 $$
 
+{{< marginnote >}}Three symbolic action values $q_i = q_*(i)$.{{< /marginnote >}}
+
+```js
+const qVec = await show`{Subscript[q, 1], Subscript[q, 2], Subscript[q, 3]}`
+```
+
+$$
+\mathbf{q}_* = \left\{q_1,q_2,q_3\right\}
+$$
+
 {{< marginnote >}}Expected gradient-bandit update minus the exact gradient of $\sum_x \pi(x) q_*(x)$, for each of the three preferences and an arbitrary baseline $B$: zero.{{< /marginnote >}}
 
 ```js
-const qVec = await wl`{Subscript[q, 1], Subscript[q, 2], Subscript[q, 3]}`
 await show`Simplify[Table[Sum[${softmax}[${hVec}][[x]] (${qVec}[[x]] - B) (KroneckerDelta[a, x] - ${softmax}[${hVec}][[a]]), {x, 3}] - D[${softmax}[${hVec}] . ${qVec}, ${hVec}[[a]]], {a, 3}]]`
 ```
 
@@ -417,7 +453,7 @@ await show`Solve[D[p (Subscript[q, 1] - B)^2 (1 - p)^2 + (1 - p) (Subscript[q, 2
 ```
 
 $$
-\left\{\left\{B\to -\left((-1+p) q_1\right)+p q_2\right\}\right\}
+B_\star = \left\{\left\{B\to -\left((-1+p) q_1\right)+p q_2\right\}\right\}
 $$
 
 The variance-minimizing baseline for two actions is $(1-p)q_*(1) + p\,q_*(2)$, not the expected reward $p\,q_*(1) + (1-p)q_*(2)$: the baseline matters most for the action that is rarely chosen, whose updates are large. The running average $\bar R_t$ is a simple, good, but not optimal choice; {{< xref "ch:pg" "full" >}} returns to the question.

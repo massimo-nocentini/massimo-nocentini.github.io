@@ -48,24 +48,54 @@ $$
 
 where the swapped middle state sends *right* back to state 1, and $J(p) = v_1$. This is Exercise 13.1 of the book.{{< cite "sutton2018" >}}
 
-{{< marginnote >}}Solve the three Bellman equations for a symbolic right-probability $p$ and keep $v_1 = J(p)$.{{< /marginnote >}}
+{{< marginnote >}}The three Bellman equations of the corridor, solved for a symbolic right-probability $p$.{{< /marginnote >}}
 
 ```js
-const corridorJ = await show`With[{sol = Solve[{v1 == -1 + p v2 + (1 - p) v1, v2 == -1 + p v1 + (1 - p) v3, v3 == -1 + (1 - p) v2}, {v1, v2, v3}]}, Simplify[v1 /. First[sol]]]`
+const corridorSol = await show`Solve[{Subscript[v, 1] == -1 + p Subscript[v, 2] + (1 - p) Subscript[v, 1], Subscript[v, 2] == -1 + p Subscript[v, 1] + (1 - p) Subscript[v, 3], Subscript[v, 3] == -1 + (1 - p) Subscript[v, 2]}, {Subscript[v, 1], Subscript[v, 2], Subscript[v, 3]}]`
+```
+
+$$
+(v_1, v_2, v_3) = \left\{\left\{v_1\to -\frac{2 (-2+p)}{(-1+p) p},v_2\to -\frac{-3+p}{(-1+p) p},v_3\to -\frac{3}{p}\right\}\right\}
+$$
+
+{{< marginnote >}}The performance is the value of the start state, $J(p) = v_1$.{{< /marginnote >}}
+
+```js
+const corridorJ = await show`Simplify[Subscript[v, 1] /. First[${corridorSol}]]`
 ```
 
 $$
 J(p) = -\frac{2 (-2+p)}{(-1+p) p}
 $$
 
-{{< marginnote >}}Set $J'(p) = 0$ on $(0,1)$ and evaluate $J$ at the root: the optimal probability is irrational.{{< /marginnote >}}
+{{< marginnote >}}The root of $J'(p) = 0$ in $(0,1)$: the optimal probability of choosing right is irrational.{{< /marginnote >}}
 
 ```js
-const corridorOpt = await show`With[{ps = p /. First[Solve[D[${corridorJ}, p] == 0 && 0 < p < 1, p]]}, {ps, FullSimplify[${corridorJ} /. p -> ps], N[{ps, ${corridorJ} /. p -> ps}]}]`
+const corridorPs = await show`p /. First[Solve[D[${corridorJ}, p] == 0 && 0 < p < 1, p]]`
 ```
 
 $$
-\bigl(p^*,\ J(p^*),\ \text{numerically}\bigr) = \left\{2-\sqrt{2},-6-4 \sqrt{2},\{0.585786,-11.6569\}\right\}
+p^* = 2-\sqrt{2}
+$$
+
+{{< marginnote >}}The best performance any policy can reach with these features.{{< /marginnote >}}
+
+```js
+const corridorJs = await show`FullSimplify[${corridorJ} /. p -> ${corridorPs}]`
+```
+
+$$
+J(p^*) = -6-4 \sqrt{2}
+$$
+
+{{< marginnote >}}The same two numbers, numerically.{{< /marginnote >}}
+
+```js
+await show`N[{${corridorPs}, ${corridorJs}}]`
+```
+
+$$
+\bigl(p^*,\ J(p^*)\bigr) \approx \{0.585786,-11.6569\}
 $$
 
 So $J(p) = -2(2 - p)/\bigl(p(1 - p)\bigr)$, which tends to $-\infty$ at both ends: with $p \to 0$ the agent never leaves the first state, with $p \to 1$ it bounces forever between the first two. The optimum $p^* = 2 - \sqrt{2} \approx 0.586$ gives $J(p^*) = -6 - 4\sqrt{2} \approx -11.66$, against $-44.2$ and $-82.1$ for the two $\varepsilon$-greedy policies with $\varepsilon = 0.1$ ({{< xref "fig:pg-corridor" "full" >}}). No method that acts (nearly) greedily on these features can get anywhere near it.
@@ -134,29 +164,95 @@ The derivative of the state distribution has disappeared: it is absorbed by the 
 
 The theorem can be checked exactly on a small MDP where nothing is hidden. Take two non-terminal states $s_0, s_1$, each with two actions and a logistic policy $\pi(a_1 \mid s_i) = 1/(1 + e^{-\theta_i})$. In $s_0$, $a_1$ moves to $s_1$ with reward $r_1$ and $a_2$ terminates with $r_2$; in $s_1$, $a_1$ terminates with $r_3$ and $a_2$ returns to $s_0$ with $r_4$, so $s_0$ may be visited many times. We compute $J(\boldsymbol{\theta}) = v_\pi(s_0)$ by solving the Bellman equations, differentiate it symbolically, and compare with the right-hand side of {{< eqref "eq:pg-theorem" >}} ($\gamma = 1$).
 
+{{< marginnote >}}The policy as a table, a row per state: $\pi(a_1 \mid s_i) = 1/(1 + e^{-\theta_i})$ and $\pi(a_2 \mid s_i) = 1/(1 + e^{\theta_i})$.{{< /marginnote >}}
+
+```js
+const pgPi = await show`{{1/(1 + Exp[-Subscript[\[Theta], 0]]), 1/(1 + Exp[Subscript[\[Theta], 0]])}, {1/(1 + Exp[-Subscript[\[Theta], 1]]), 1/(1 + Exp[Subscript[\[Theta], 1]])}}`
+```
+
+$$
+\bigl(\pi(a_j \mid s_i)\bigr)_{i,j} = \left(
+\begin{array}{cc}
+ \frac{1}{1+e^{-\theta _0}} & \frac{1}{1+e^{\theta _0}} \\
+ \frac{1}{1+e^{-\theta _1}} & \frac{1}{1+e^{\theta _1}} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Transitions among the non-terminal states: $a_1$ in $s_0$ leads to $s_1$, $a_2$ in $s_1$ back to $s_0$, every other action terminates.{{< /marginnote >}}
+
+```js
+const pgP = await show`{{0, ${pgPi}[[1, 1]]}, {${pgPi}[[2, 2]], 0}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{cc}
+ 0 & \frac{1}{1+e^{-\theta _0}} \\
+ \frac{1}{1+e^{\theta _1}} & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The expected immediate reward in each state, $r_\pi(s) = \sum_a \pi(a \mid s)\,r(s, a)$.{{< /marginnote >}}
+
+```js
+const pgR = await show`Simplify[{${pgPi}[[1]] . {Subscript[r, 1], Subscript[r, 2]}, ${pgPi}[[2]] . {Subscript[r, 3], Subscript[r, 4]}}]`
+```
+
+$$
+\mathbf{r}_\pi = \left\{\frac{e^{\theta _0} r_1+r_2}{1+e^{\theta _0}},\frac{e^{\theta _1} r_3+r_4}{1+e^{\theta _1}}\right\}
+$$
+
+{{< marginnote >}}The first entry of $\mathbf{v}_\pi = (\mathbf{I} - \mathbf{P}_\pi)^{-1}\mathbf{r}_\pi$ is the performance $J(\boldsymbol{\theta})$.{{< /marginnote >}}
+
+```js
+const pgJ = await show`Simplify[First[Inverse[IdentityMatrix[2] - ${pgP}] . ${pgR}]]`
+```
+
+$$
+J(\boldsymbol{\theta}) = v_\pi(s_0) = \frac{e^{\theta _0} \left(1+e^{\theta _1}\right) r_1+\left(1+e^{\theta _1}\right) r_2+e^{\theta _0} \left(e^{\theta _1} r_3+r_4\right)}{1+e^{\theta _1}+e^{\theta _0+\theta _1}}
+$$
+
+{{< marginnote >}}The second entry, the value of $s_1$, enters the action value of $a_1$ in $s_0$.{{< /marginnote >}}
+
+```js
+const pgV1 = await show`Simplify[Last[Inverse[IdentityMatrix[2] - ${pgP}] . ${pgR}]]`
+```
+
+$$
+v_\pi(s_1) = \frac{e^{\theta _0} r_1+r_2+\left(1+e^{\theta _0}\right) \left(e^{\theta _1} r_3+r_4\right)}{1+e^{\theta _1}+e^{\theta _0+\theta _1}}
+$$
+
 {{< marginnote >}}Expected visits $\eta^\top = \mathbf{e}_{s_0}^\top(\mathbf{I} - \mathbf{P}_\pi)^{-1}$. Visits to $s_0$ exceed one because of the loop through $s_1$.{{< /marginnote >}}
 
 ```js
-const pgPol = await wl`{1/(1 + Exp[-Subscript[\[Theta], 0]]), 1/(1 + Exp[-Subscript[\[Theta], 1]])}`
-const pgP = await wl`{{0, ${pgPol}[[1]]}, {1 - ${pgPol}[[2]], 0}}`
-const pgR = await wl`{${pgPol}[[1]] Subscript[r, 1] + (1 - ${pgPol}[[1]]) Subscript[r, 2], ${pgPol}[[2]] Subscript[r, 3] + (1 - ${pgPol}[[2]]) Subscript[r, 4]}`
-const pgV = await wl`Simplify[Inverse[IdentityMatrix[2] - ${pgP}] . ${pgR}]`
-const pgEta = await show`Simplify[{1, 0} . Inverse[IdentityMatrix[2] - ${pgP}]]`
+const pgEta = await show`Simplify[Together[{1, 0} . Inverse[IdentityMatrix[2] - ${pgP}]]]`
 ```
 
 $$
 \bigl(\eta(s_0), \eta(s_1)\bigr) = \left\{\frac{\left(1+e^{\theta _0}\right) \left(1+e^{\theta _1}\right)}{1+e^{\theta _1}+e^{\theta _0+\theta _1}},\frac{e^{\theta _0} \left(1+e^{\theta _1}\right)}{1+e^{\theta _1}+e^{\theta _0+\theta _1}}\right\}
 $$
 
-{{< marginnote >}}Differentiate $J = v_\pi(s_0)$ directly and subtract $\sum_s \eta(s)\sum_a q_\pi(s,a)\nabla\pi(a \mid s)$: the difference vanishes identically in $\theta_0, \theta_1, r_1, \dots, r_4$.{{< /marginnote >}}
+{{< marginnote >}}Action values from the state values $v = (v_\pi(s_0), v_\pi(s_1))$: the reward, plus the value of the next state when the action does not terminate.{{< /marginnote >}}
 
 ```js
-const pgQ = await wl`{{Subscript[r, 1] + ${pgV}[[2]], Subscript[r, 2]}, {Subscript[r, 3], Subscript[r, 4] + ${pgV}[[1]]}}`
-const pgTab = await wl`{{${pgPol}[[1]], 1 - ${pgPol}[[1]]}, {${pgPol}[[2]], 1 - ${pgPol}[[2]]}}`
-const pgTh = await wl`{Subscript[\[Theta], 0], Subscript[\[Theta], 1]}`
-const pgGrad = await wl`D[${pgV}[[1]], {${pgTh}}]`
-const pgRhs = await wl`Sum[${pgEta}[[s]] Sum[${pgQ}[[s, a]] D[${pgTab}[[s, a]], {${pgTh}}], {a, 2}], {s, 2}]`
-await show`Simplify[${pgGrad} - ${pgRhs}]`
+const pgQ = await show`Function[v, {{Subscript[r, 1] + v[[2]], Subscript[r, 2]}, {Subscript[r, 3], Subscript[r, 4] + v[[1]]}}]`
+```
+
+$$
+q_\pi = v\mapsto \left(
+\begin{array}{cc}
+ r_1+v[[2]] & r_2 \\
+ r_3 & r_4+v[[1]] \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Differentiate $J$ directly and subtract $\sum_s \eta(s)\sum_a q_\pi(s,a)\nabla\pi(a \mid s)$: the difference vanishes identically in $\theta_0, \theta_1, r_1, \dots, r_4$.{{< /marginnote >}}
+
+```js
+await show`Simplify[D[${pgJ}, {{Subscript[\[Theta], 0], Subscript[\[Theta], 1]}}] - Sum[${pgEta}[[s]] Sum[${pgQ}[{${pgJ}, ${pgV1}}][[s, a]] D[${pgPi}[[s, a]], {{Subscript[\[Theta], 0], Subscript[\[Theta], 1]}}], {a, 2}], {s, 2}]]`
 ```
 
 $$
@@ -202,13 +298,46 @@ $$
 
 the feature vector of the chosen action minus its average under the policy. It follows from $\ln\pi(a \mid s) = \boldsymbol{\theta}^\top\mathbf{x}(s, a) - \ln\sum_b e^{\boldsymbol{\theta}^\top\mathbf{x}(s, b)}$ by differentiating the log-sum-exp.
 
-{{< marginnote >}}Three actions with symbolic feature vectors $\mathbf{x}_b \in \mathbb{R}^2$: the gradient of $\ln\pi(a_1)$ minus the right-hand side of the eligibility formula.{{< /marginnote >}}
+{{< marginnote >}}Three actions with symbolic feature vectors $\mathbf{x}_b \in \mathbb{R}^2$, one per row.{{< /marginnote >}}
 
 ```js
-const softFeats = await wl`Table[{Subscript[x, b, 1], Subscript[x, b, 2]}, {b, 3}]`
-const softTh = await wl`{Subscript[\[Theta], 1], Subscript[\[Theta], 2]}`
-const softPi = await wl`Function[a, Exp[${softTh} . ${softFeats}[[a]]]/Sum[Exp[${softTh} . ${softFeats}[[b]]], {b, 3}]]`
-await show`Simplify[D[Log[${softPi}[1]], {${softTh}}] - (${softFeats}[[1]] - Sum[${softPi}[b] ${softFeats}[[b]], {b, 3}])]`
+const softFeats = await show`Table[{Subscript[x, b, 1], Subscript[x, b, 2]}, {b, 3}]`
+```
+
+$$
+\mathbf{X} = \left(
+\begin{array}{cc}
+ x_{1,1} & x_{1,2} \\
+ x_{2,1} & x_{2,2} \\
+ x_{3,1} & x_{3,2} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The parameter vector $\boldsymbol{\theta} \in \mathbb{R}^2$.{{< /marginnote >}}
+
+```js
+const softTh = await show`{Subscript[\[Theta], 1], Subscript[\[Theta], 2]}`
+```
+
+$$
+\boldsymbol{\theta} = \left\{\theta _1,\theta _2\right\}
+$$
+
+{{< marginnote >}}The soft-max in linear preferences, as a function of the parameter, the matrix $X$ of features (a row per action) and the action.{{< /marginnote >}}
+
+```js
+const softPi = await show`Function[{\[Theta], X, a}, Exp[\[Theta] . X[[a]]]/Sum[Exp[\[Theta] . X[[b]]], {b, 3}]]`
+```
+
+$$
+\pi = \{\theta ,X,a\}\mapsto \frac{\exp (\theta .X[[a]])}{\sum _b^3 \exp (\theta .X[[b]])}
+$$
+
+{{< marginnote >}}The gradient of $\ln\pi(a_1)$ minus the right-hand side of the eligibility formula.{{< /marginnote >}}
+
+```js
+await show`Simplify[D[Log[${softPi}[${softTh}, ${softFeats}, 1]], {${softTh}}] - (${softFeats}[[1]] - Sum[${softPi}[${softTh}, ${softFeats}, b] ${softFeats}[[b]], {b, 3}])]`
 ```
 
 $$
@@ -260,11 +389,29 @@ $$
 
 This is a *score-weighted* mean of the return, not the plain mean $v_\pi(s)$. The two coincide when $\lVert\mathbf{g}\rVert^2$ is uncorrelated with $G$, and $v_\pi$ is the convenient, nearly optimal choice made in practice.{{< cite "greensmith2004" >}} A two-armed bandit with logistic policy, $\pi(1) = p = 1/(1 + e^{-\theta})$, and deterministic rewards $r_1, r_2$ shows how different $b^*$ can be from the mean.
 
-{{< marginnote >}}Score of each arm with respect to the logit $\theta$, then the minimizer of $\mathbb{E}[(r_A - b)^2 g_A^2]$, rewritten in terms of $p = \pi(1)$.{{< /marginnote >}}
+{{< marginnote >}}The logistic policy of the bandit: $p = \pi(1)$ as a function of the logit $\theta$.{{< /marginnote >}}
 
 ```js
-const armP = await wl`1/(1 + Exp[-\[Theta]])`
-const armG = await wl`{D[Log[${armP}], \[Theta]], D[Log[1 - ${armP}], \[Theta]]}`
+const armP = await show`1/(1 + Exp[-\[Theta]])`
+```
+
+$$
+p = \pi(1) = \frac{1}{1+e^{-\theta }}
+$$
+
+{{< marginnote >}}The score $g_a = \partial_\theta\ln\pi(a)$ of each arm.{{< /marginnote >}}
+
+```js
+const armG = await show`Simplify[{D[Log[${armP}], \[Theta]], D[Log[1 - ${armP}], \[Theta]]}]`
+```
+
+$$
+(g_1, g_2) = \left\{\frac{1}{1+e^{\theta }},-\frac{e^{\theta }}{1+e^{\theta }}\right\}
+$$
+
+{{< marginnote >}}The minimizer of $\mathbb{E}[(r_A - b)^2 g_A^2]$, rewritten in terms of $p$.{{< /marginnote >}}
+
+```js
 const bOpt = await show`Assuming[0 < p < 1, FullSimplify[(b /. First[Solve[D[${armP} (Subscript[r, 1] - b)^2 ${armG}[[1]]^2 + (1 - ${armP}) (Subscript[r, 2] - b)^2 ${armG}[[2]]^2, b] == 0, b]]) /. \[Theta] -> Log[p/(1 - p)]]]`
 ```
 
@@ -274,14 +421,24 @@ $$
 
 The optimal baseline is $b^* = (1 - p)\,r_1 + p\,r_2$: each arm’s reward is weighted by the probability of the *other* arm, the opposite of the mean $p\,r_1 + (1-p)\,r_2$. The rare arm has the larger score ($\lvert g_2\rvert = p$ versus $\lvert g_1\rvert = 1 - p$ when $p > 1/2$), so its updates are the dangerous ones, and the baseline is pulled towards its reward to tame them.
 
-{{< marginnote >}}The scores of a three-action soft-max sum to zero, and the score of a Gaussian (with respect to $\mu$ and $\sigma$) has expectation zero.{{< /marginnote >}}
+{{< marginnote >}}The gradients of the three probabilities of a soft-max sum to zero, so its score has mean zero.{{< /marginnote >}}
 
 ```js
-await show`{Simplify[Total[D[Exp[{t1, t2, t3}]/Total[Exp[{t1, t2, t3}]], {{t1, t2, t3}}]]], Expectation[D[Log[PDF[NormalDistribution[\[Mu], \[Sigma]], a]], {{\[Mu], \[Sigma]}}], a \[Distributed] NormalDistribution[\[Mu], \[Sigma]]]}`
+await show`Simplify[Total[D[Exp[{t1, t2, t3}]/Total[Exp[{t1, t2, t3}]], {{t1, t2, t3}}]]]`
 ```
 
 $$
-\Bigl(\textstyle\sum_a \nabla\pi(a),\ \mathbb{E}\bigl[\nabla_{(\mu,\sigma)}\ln\mathcal{N}(A; \mu, \sigma^2)\bigr]\Bigr) = \{\{0,0,0\},\{0,0\}\}
+\textstyle\sum_a \nabla\pi(a) = \{0,0,0\}
+$$
+
+{{< marginnote >}}The score of a Gaussian, with respect to $\mu$ and $\sigma$, has expectation zero.{{< /marginnote >}}
+
+```js
+await show`Expectation[D[Log[PDF[NormalDistribution[\[Mu], \[Sigma]], a]], {{\[Mu], \[Sigma]}}], a \[Distributed] NormalDistribution[\[Mu], \[Sigma]]]`
+```
+
+$$
+\mathbb{E}\bigl[\nabla_{(\mu,\sigma)}\ln\mathcal{N}(A; \mu, \sigma^2)\bigr] = \{0,0\}
 $$
 
 ## Actor–Critic Methods {#sec:pg-actor-critic}
@@ -409,10 +566,19 @@ $$
 
 The mean moves towards actions that did better than the baseline; the standard deviation grows when such actions lay far from the mean (more than one $\sigma$ away) and shrinks otherwise.
 
-{{< marginnote >}}Score of a Gaussian policy with scalar features: $\mu = \theta_\mu x_\mu$, $\sigma = e^{\theta_\sigma x_\sigma}$, so $e^{-2x_\sigma\theta_\sigma} = 1/\sigma^2$.{{< /marginnote >}}
+{{< marginnote >}}A Gaussian policy with scalar features: mean $\mu = \theta_\mu x_\mu$, standard deviation $\sigma = e^{\theta_\sigma x_\sigma}$.{{< /marginnote >}}
 
 ```js
-const gaussPi = await wl`PDF[NormalDistribution[Subscript[\[Theta], \[Mu]] Subscript[x, \[Mu]], Exp[Subscript[\[Theta], \[Sigma]] Subscript[x, \[Sigma]]]], a]`
+const gaussPi = await show`PDF[NormalDistribution[Subscript[\[Theta], \[Mu]] Subscript[x, \[Mu]], Exp[Subscript[\[Theta], \[Sigma]] Subscript[x, \[Sigma]]]], a]`
+```
+
+$$
+\pi(a \mid s, \boldsymbol{\theta}) = \frac{\exp \left(-\frac{1}{2} e^{-2 x_{\sigma } \theta _{\sigma }} \left(a-x_{\mu } \theta _{\mu }\right){}^2-x_{\sigma } \theta _{\sigma }\right)}{\sqrt{2 \pi }}
+$$
+
+{{< marginnote >}}Its score; $e^{-2x_\sigma\theta_\sigma} = 1/\sigma^2$.{{< /marginnote >}}
+
+```js
 await show`Simplify[D[Log[${gaussPi}], {{Subscript[\[Theta], \[Mu]], Subscript[\[Theta], \[Sigma]]}}]]`
 ```
 
@@ -469,10 +635,19 @@ $$
 
 typically with $\varepsilon \approx 0.2$. The minimum makes the objective a pessimistic bound on the unclipped one. Its effect is easiest to see in the derivative with respect to the ratio, computed below for each sign of the advantage and each region of $\rho$.
 
+{{< marginnote >}}The clipped objective of one sample, as a function of the ratio $r = \rho_t$ and the advantage estimate $A$.{{< /marginnote >}}
+
+```js
+const ppoL = await show`Function[{r, A}, Min[r A, Clip[r, {1 - \[Epsilon], 1 + \[Epsilon]}] A]]`
+```
+
+$$
+L^{\text{CLIP}} = \{r,A\}\mapsto \min (r A,\text{Clip}[r,\{1-\epsilon ,1+\epsilon \}] A)
+$$
+
 {{< marginnote >}}$\partial L^{\text{CLIP}}/\partial\rho$ for $\widehat{\operatorname{adv}} > 0$ (first row) and $< 0$ (second row), in the regions $\rho < 1-\varepsilon$, $1-\varepsilon < \rho < 1+\varepsilon$, $\rho > 1+\varepsilon$.{{< /marginnote >}}
 
 ```js
-const ppoL = await wl`Function[{r, A}, Min[r A, Clip[r, {1 - \[Epsilon], 1 + \[Epsilon]}] A]]`
 await show`Table[Simplify[D[${ppoL}[r, A], r], 0 < \[Epsilon] < 1 && c && s A > 0], {s, {1, -1}}, {c, {0 < r < 1 - \[Epsilon], 1 - \[Epsilon] < r < 1 + \[Epsilon], r > 1 + \[Epsilon]}}]`
 ```
 
@@ -497,12 +672,49 @@ $$
 
 where $G_t^\lambda$ is the λ-return {{< eqref "eq:tr-lambda-return" >}} built on $\hat v$. For $\lambda = 0$ it is the one-step TD error of {{< xref "alg:pg-actor-critic" "full" >}}; for $\lambda = 1$ the sum telescopes to $G_t - \hat v(S_t)$, the signal of REINFORCE with baseline. The check below takes a three-step episode with symbolic rewards and values ($\hat v$ of the terminal state is $0$).
 
+{{< marginnote >}}The TD errors of a three-step episode, with $V_k = \hat v(S_k)$ and $0$ for the terminal state.{{< /marginnote >}}
+
+```js
+const gaeDeltas = await show`Table[Subscript[R, k + 1] + \[Gamma] If[k + 1 == 3, 0, Subscript[V, k + 1]] - Subscript[V, k], {k, 0, 2}]`
+```
+
+$$
+(\delta_0, \delta_1, \delta_2) = \left\{R_1-V_0+\gamma  V_1,R_2-V_1+\gamma  V_2,R_3-V_2\right\}
+$$
+
+{{< marginnote >}}Their $\gamma\lambda$-discounted sum, the GAE advantage of the first step.{{< /marginnote >}}
+
+```js
+const gaeA = await show`Sum[(\[Gamma] \[Lambda])^l ${gaeDeltas}[[l + 1]], {l, 0, 2}]`
+```
+
+$$
+\widehat{\operatorname{adv}}{}_0^{\text{GAE}} = R_1-V_0+\gamma  V_1+\gamma ^2 \lambda ^2 \left(R_3-V_2\right)+\gamma  \lambda  \left(R_2-V_1+\gamma  V_2\right)
+$$
+
+{{< marginnote >}}The $n$-step returns $G_{0:1}$, $G_{0:2}$ built on $\hat v$, and the full return $G_{0:3} = G_0$.{{< /marginnote >}}
+
+```js
+const gaeG = await show`Table[Sum[\[Gamma]^(j - 1) Subscript[R, j], {j, 1, n}] + If[n < 3, \[Gamma]^n Subscript[V, n], 0], {n, 1, 3}]`
+```
+
+$$
+(G_{0:1}, G_{0:2}, G_{0:3}) = \left\{R_1+\gamma  V_1,R_1+\gamma  R_2+\gamma ^2 V_2,R_1+\gamma  R_2+\gamma ^2 R_3\right\}
+$$
+
+{{< marginnote >}}The λ-return: weights $(1-\lambda)\lambda^{n-1}$ on the truncated returns, the remaining $\lambda^2$ on the full one.{{< /marginnote >}}
+
+```js
+const gaeLret = await show`(1 - \[Lambda]) Sum[\[Lambda]^(n - 1) ${gaeG}[[n]], {n, 1, 2}] + \[Lambda]^2 ${gaeG}[[3]]`
+```
+
+$$
+G_0^\lambda = \lambda ^2 \left(R_1+\gamma  R_2+\gamma ^2 R_3\right)+(1-\lambda ) \left(R_1+\gamma  V_1+\lambda  \left(R_1+\gamma  R_2+\gamma ^2 V_2\right)\right)
+$$
+
 {{< marginnote >}}GAE minus (λ-return minus $V_0$), then the limits $\lambda = 0$ and $\lambda = 1$.{{< /marginnote >}}
 
 ```js
-const gaeDeltas = await wl`Table[Subscript[R, k + 1] + \[Gamma] If[k + 1 == 3, 0, Subscript[V, k + 1]] - Subscript[V, k], {k, 0, 2}]`
-const gaeA = await wl`Sum[(\[Gamma] \[Lambda])^l ${gaeDeltas}[[l + 1]], {l, 0, 2}]`
-const gaeLret = await wl`With[{G = Table[Sum[\[Gamma]^(j - 1) Subscript[R, j], {j, 1, n}] + If[n < 3, \[Gamma]^n Subscript[V, n], 0], {n, 1, 3}]}, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) G[[n]], {n, 1, 2}] + \[Lambda]^2 G[[3]]]`
 await show`{Simplify[${gaeA} - (${gaeLret} - Subscript[V, 0])], ${gaeA} /. \[Lambda] -> 0, Expand[${gaeA} /. \[Lambda] -> 1]}`
 ```
 
@@ -551,19 +763,37 @@ $$
 
 No reward model, no sampling, no RL loop: a classification loss. The derivation rests on two facts, checked below with two responses: the KL-regularized optimum is $\pi_{\text{ref}}$ tilted by $e^{r/\beta}$, and the log-ratio difference recovers the reward difference.
 
-{{< marginnote >}}Maximize $q r_1 + (1-q) r_2 - \beta\,\mathrm{KL}\bigl((q, 1-q)\,\Vert\,(\pi_1, 1-\pi_1)\bigr)$ over $q$, then form the odds ratio of $\pi^*$ to $\pi_{\text{ref}}$.{{< /marginnote >}}
+{{< marginnote >}}The KL-regularized objective with two responses, as a function of $q = \pi(y_1)$; here $\pi_1 = \pi_{\text{ref}}(y_1)$.{{< /marginnote >}}
 
 ```js
-const dpoObj = await wl`Function[q, q Subscript[r, 1] + (1 - q) Subscript[r, 2] - \[Beta] (q Log[q/Subscript[\[Pi], 1]] + (1 - q) Log[(1 - q)/(1 - Subscript[\[Pi], 1])])]`
-const dpoStar = await wl`Simplify[q /. First[Solve[D[${dpoObj}[q], q] == 0, q]]]`
-await show`{${dpoStar}, Simplify[(${dpoStar}/Subscript[\[Pi], 1])/((1 - ${dpoStar})/(1 - Subscript[\[Pi], 1]))]}`
+const dpoObj = await show`Function[q, q Subscript[r, 1] + (1 - q) Subscript[r, 2] - \[Beta] (q Log[q/Subscript[\[Pi], 1]] + (1 - q) Log[(1 - q)/(1 - Subscript[\[Pi], 1])])]`
 ```
 
 $$
-\Bigl(\pi^*(y_1),\ \frac{\pi^*(y_1)/\pi_{\text{ref}}(y_1)}{\pi^*(y_2)/\pi_{\text{ref}}(y_2)}\Bigr) = \left\{\frac{e^{\frac{r_1}{\beta }} \pi _1}{-e^{\frac{r_2}{\beta }} \left(-1+\pi _1\right)+e^{\frac{r_1}{\beta }} \pi _1},e^{\frac{r_1-r_2}{\beta }}\right\}
+J_\beta = q\mapsto q r_1+(1-q) r_2-\beta  \left(q \log \left(\frac{q}{\pi _1}\right)+(1-q) \log \left(\frac{1-q}{1-\pi _1}\right)\right)
 $$
 
-Taking $\beta\ln$ of the second entry gives $\beta\ln\frac{\pi^*(y_1)}{\pi_{\text{ref}}(y_1)} - \beta\ln\frac{\pi^*(y_2)}{\pi_{\text{ref}}(y_2)} = r_1 - r_2$, the argument of $\sigma$ in {{< eqref "eq:pg-dpo" >}}.
+{{< marginnote >}}Its maximizer: $\pi_{\text{ref}}$ tilted by $e^{r/\beta}$ and renormalized.{{< /marginnote >}}
+
+```js
+const dpoStar = await show`Simplify[q /. First[Solve[D[${dpoObj}[q], q] == 0, q]]]`
+```
+
+$$
+\pi^*(y_1) = \frac{e^{\frac{r_1}{\beta }} \pi _1}{-e^{\frac{r_2}{\beta }} \left(-1+\pi _1\right)+e^{\frac{r_1}{\beta }} \pi _1}
+$$
+
+{{< marginnote >}}The odds ratio of $\pi^*$ to $\pi_{\text{ref}}$: the normalizer has cancelled.{{< /marginnote >}}
+
+```js
+await show`Simplify[(${dpoStar}/Subscript[\[Pi], 1])/((1 - ${dpoStar})/(1 - Subscript[\[Pi], 1]))]`
+```
+
+$$
+\frac{\pi^*(y_1)/\pi_{\text{ref}}(y_1)}{\pi^*(y_2)/\pi_{\text{ref}}(y_2)} = e^{\frac{r_1-r_2}{\beta }}
+$$
+
+Taking $\beta\ln$ of the ratio gives $\beta\ln\frac{\pi^*(y_1)}{\pi_{\text{ref}}(y_1)} - \beta\ln\frac{\pi^*(y_2)}{\pi_{\text{ref}}(y_2)} = r_1 - r_2$, the argument of $\sigma$ in {{< eqref "eq:pg-dpo" >}}.
 
 **GRPO.** For reasoning tasks with verifiable rewards (is the final answer correct?), **group relative policy optimization**{{< index "group relative policy optimization" >}} drops the critic of PPO.{{< cite "shao2024" >}} For each prompt it samples a group of $G$ responses with rewards $r_1, \dots, r_G$ and gives every token of response $i$ the advantage
 
@@ -573,10 +803,19 @@ $$
 
 which is then used in the clipped objective {{< eqref "eq:pg-ppo" >}} together with a KL penalty to $\pi_{\text{ref}}$. Read through this chapter, GRPO is REINFORCE with baseline ({{< eqref "eq:pg-reinforce-baseline" >}}) in which the baseline is the empirical mean return of the group, the learned $\hat v$ being replaced by Monte Carlo samples of the same state, plus PPO’s clipping. Two subtleties follow from {{< xref "prop:pg-baseline" "full" >}}. The group mean includes $r_i$ itself, which is not independent of $A_i$; the expected update is still in the gradient direction but shrunk by the factor $(G-1)/G$, as the check below shows for $G = 3$ on a two-armed bandit. The *leave-one-out* mean of the other $G - 1$ rewards is an exactly unbiased baseline (RLOO).{{< cite "kool2019,ahmadian2024" >}} The division by the standard deviation, on the other hand, rescales each prompt by a data-dependent factor, so the update is no longer an unbiased estimate of $\nabla J$: prompts on which the model is almost always right or almost always wrong get large weights. "Dr. GRPO" removes this normalization, together with a per-response length normalization that biased the length of responses.{{< cite "liu2025" >}}
 
-{{< marginnote >}}Expected group-mean REINFORCE update with $G = 3$ samples from $\pi = (1-p, p)$, divided by the true gradient $\partial_p J$; scores w.r.t. $p$ are $-1/(1-p)$ and $1/p$.{{< /marginnote >}}
+{{< marginnote >}}A two-armed bandit, $\pi = (1-p, p)$ over arms with rewards $r_0$ and $r_1$.{{< /marginnote >}}
 
 ```js
-const grpoArm = await wl`{1 - p, p}`
+const grpoArm = await show`{1 - p, p}`
+```
+
+$$
+\pi = \{1-p,p\}
+$$
+
+{{< marginnote >}}Expected group-mean REINFORCE update with $G = 3$ samples, divided by the true gradient $\partial_p J$; the scores with respect to $p$ are $-1/(1-p)$ and $1/p$.{{< /marginnote >}}
+
+```js
 await show`Simplify[Sum[${grpoArm}[[i]] ${grpoArm}[[j]] ${grpoArm}[[k]] ({Subscript[r, 0], Subscript[r, 1]}[[i]] - ({Subscript[r, 0], Subscript[r, 1]}[[i]] + {Subscript[r, 0], Subscript[r, 1]}[[j]] + {Subscript[r, 0], Subscript[r, 1]}[[k]])/3) {-1/(1 - p), 1/p}[[i]], {i, 2}, {j, 2}, {k, 2}] / D[${grpoArm} . {Subscript[r, 0], Subscript[r, 1]}, p]]`
 ```
 
@@ -622,19 +861,97 @@ Verify {{< xref "thm:pg-average-reward" "full" >}} symbolically on a two-state c
 {{< details summary="Solution" >}}
 The chain has $\mathbf{P}_\pi = \begin{pmatrix}\pi_1 & 1 - \pi_1\\ 1 - \pi_2 & \pi_2\end{pmatrix}$, whose stationary distribution is $\mu \propto (1 - \pi_2, 1 - \pi_1)$ (flows across the cut balance: $\mu(1)(1 - \pi_1) = \mu(2)(1 - \pi_2)$; see {{< xref "sec:toolkit-markov" "full" >}}). The differential values solve $v = \mathbf{r}_\pi - r(\pi)\mathbf{1} + \mathbf{P}_\pi v$, determined up to a constant, which we fix by $v(1) = 0$; then $q_\pi(s, a) = r_{s,a} - r(\pi) + v(\text{next state})$.
 
-{{< marginnote >}}$\mu$, $r(\pi) = \sum_s\mu(s)\sum_a\pi(a \mid s)r_{s,a}$, differential values with $v(1) = 0$, and the difference between the two sides of the theorem.{{< /marginnote >}}
+{{< marginnote >}}The policy table: *stay* with probability $\pi_s = 1/(1 + e^{-\theta_s})$, *switch* with $1 - \pi_s = 1/(1 + e^{\theta_s})$.{{< /marginnote >}}
 
 ```js
-const cSg = await wl`{1/(1 + Exp[-Subscript[\[Theta], 1]]), 1/(1 + Exp[-Subscript[\[Theta], 2]])}`
-const cRew = await wl`{{Subscript[r, 1, 1], Subscript[r, 1, 2]}, {Subscript[r, 2, 1], Subscript[r, 2, 2]}}`
-const cTab = await wl`{{${cSg}[[1]], 1 - ${cSg}[[1]]}, {${cSg}[[2]], 1 - ${cSg}[[2]]}}`
-const cP = await wl`{{${cSg}[[1]], 1 - ${cSg}[[1]]}, {1 - ${cSg}[[2]], ${cSg}[[2]]}}`
-const cMu = await wl`Simplify[{1 - ${cSg}[[2]], 1 - ${cSg}[[1]]}/(2 - ${cSg}[[1]] - ${cSg}[[2]])]`
-const cRbar = await wl`Simplify[${cMu} . Table[${cTab}[[s]] . ${cRew}[[s]], {s, 2}]]`
-const cV = await wl`With[{sol = First[Solve[{h1 == ${cTab}[[1]] . ${cRew}[[1]] - ${cRbar} + ${cP}[[1]] . {h1, h2}, h1 == 0}, {h1, h2}]]}, {h1, h2} /. sol]`
-const cQ = await wl`{{${cRew}[[1, 1]] - ${cRbar} + ${cV}[[1]], ${cRew}[[1, 2]] - ${cRbar} + ${cV}[[2]]}, {${cRew}[[2, 1]] - ${cRbar} + ${cV}[[2]], ${cRew}[[2, 2]] - ${cRbar} + ${cV}[[1]]}}`
-const cTh = await wl`{Subscript[\[Theta], 1], Subscript[\[Theta], 2]}`
-await show`Simplify[D[${cRbar}, {${cTh}}] - Sum[${cMu}[[s]] Sum[${cQ}[[s, a]] D[${cTab}[[s, a]], {${cTh}}], {a, 2}], {s, 2}]]`
+const cTab = await show`{{1/(1 + Exp[-Subscript[\[Theta], 1]]), 1/(1 + Exp[Subscript[\[Theta], 1]])}, {1/(1 + Exp[-Subscript[\[Theta], 2]]), 1/(1 + Exp[Subscript[\[Theta], 2]])}}`
+```
+
+$$
+\bigl(\pi(a \mid s)\bigr)_{s,a} = \left(
+\begin{array}{cc}
+ \frac{1}{1+e^{-\theta _1}} & \frac{1}{1+e^{\theta _1}} \\
+ \frac{1}{1+e^{-\theta _2}} & \frac{1}{1+e^{\theta _2}} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The transition matrix: *stay* keeps the state, *switch* moves to the other one.{{< /marginnote >}}
+
+```js
+const cP = await show`{{${cTab}[[1, 1]], ${cTab}[[1, 2]]}, {${cTab}[[2, 2]], ${cTab}[[2, 1]]}}`
+```
+
+$$
+\mathbf{P}_\pi = \left(
+\begin{array}{cc}
+ \frac{1}{1+e^{-\theta _1}} & \frac{1}{1+e^{\theta _1}} \\
+ \frac{1}{1+e^{\theta _2}} & \frac{1}{1+e^{-\theta _2}} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Arbitrary rewards $r_{s,a}$, a row per state, *stay* first.{{< /marginnote >}}
+
+```js
+const cRew = await show`{{Subscript[r, 1, 1], Subscript[r, 1, 2]}, {Subscript[r, 2, 1], Subscript[r, 2, 2]}}`
+```
+
+$$
+\bigl(r_{s,a}\bigr) = \left(
+\begin{array}{cc}
+ r_{1,1} & r_{1,2} \\
+ r_{2,1} & r_{2,2} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The stationary distribution, $\mu \propto (1 - \pi_2, 1 - \pi_1)$.{{< /marginnote >}}
+
+```js
+const cMu = await show`Simplify[{${cTab}[[2, 2]], ${cTab}[[1, 2]]}/(${cTab}[[1, 2]] + ${cTab}[[2, 2]])]`
+```
+
+$$
+\mu = \left\{\frac{1+e^{\theta _1}}{2+e^{\theta _1}+e^{\theta _2}},\frac{1+e^{\theta _2}}{2+e^{\theta _1}+e^{\theta _2}}\right\}
+$$
+
+{{< marginnote >}}The average reward $r(\pi) = \sum_s\mu(s)\sum_a\pi(a \mid s)r_{s,a}$.{{< /marginnote >}}
+
+```js
+const cRbar = await show`Simplify[${cMu} . Table[${cTab}[[s]] . ${cRew}[[s]], {s, 2}]]`
+```
+
+$$
+r(\pi) = \frac{e^{\theta _1} r_{1,1}+r_{1,2}+e^{\theta _2} r_{2,1}+r_{2,2}}{2+e^{\theta _1}+e^{\theta _2}}
+$$
+
+{{< marginnote >}}The differential value of state 2, from the Bellman equation of state 1 and the normalization $v(1) = 0$.{{< /marginnote >}}
+
+```js
+const cV2 = await show`Collect[h2 /. First[Solve[{h1 == ${cTab}[[1]] . ${cRew}[[1]] - ${cRbar} + ${cP}[[1]] . {h1, h2}, h1 == 0}, {h1, h2}]], {Subscript[r, 1, 1], Subscript[r, 1, 2], Subscript[r, 2, 1], Subscript[r, 2, 2]}, Simplify]`
+```
+
+$$
+\begin{aligned}
+v(2) = {} & -\frac{e^{\theta _1} \left(1+e^{\theta _2}\right) r_{1,1}}{2+e^{\theta _1}+e^{\theta _2}}-\frac{\left(1+e^{\theta _2}\right) r_{1,2}}{2+e^{\theta _1}+e^{\theta _2}} \\ &\qquad +\frac{e^{\theta _2} \left(1+e^{\theta _1}\right) r_{2,1}}{2+e^{\theta _1}+e^{\theta _2}}+\frac{\left(1+e^{\theta _1}\right) r_{2,2}}{2+e^{\theta _1}+e^{\theta _2}}
+\end{aligned}
+$$
+
+{{< marginnote >}}Differential action values, $q_\pi(s, a) = r_{s,a} - r(\pi) + v(\text{next state})$, with $\rho$ for $r(\pi)$: the next state is $s$ after *stay* and the other one after *switch*.{{< /marginnote >}}
+
+```js
+const cQ = await show`Function[{R, \[Rho], v}, R - \[Rho] + {v, Reverse[v]}]`
+```
+
+$$
+q_\pi = \{R,\rho ,v\}\mapsto R-\rho +\{v,\text{Reverse}[v]\}
+$$
+
+{{< marginnote >}}The difference between the two sides of the theorem.{{< /marginnote >}}
+
+```js
+await show`Simplify[D[${cRbar}, {{Subscript[\[Theta], 1], Subscript[\[Theta], 2]}}] - Sum[${cMu}[[s]] Sum[${cQ}[${cRew}, ${cRbar}, {0, ${cV2}}][[s, a]] D[${cTab}[[s, a]], {{Subscript[\[Theta], 1], Subscript[\[Theta], 2]}}], {a, 2}], {s, 2}]]`
 ```
 
 $$

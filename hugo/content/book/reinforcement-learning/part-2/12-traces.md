@@ -81,12 +81,30 @@ $$
 (1 - \lambda)\sum_{n=1}^{m-1}\lambda^{n-1} + \lambda^{m-1} = 1
 $$
 
-{{< marginnote >}}$n$-step returns and the $\lambda$-return as pure functions; for $t = 2$ only the one-step return and the full return remain.{{< /marginnote >}}
+{{< marginnote >}}The $n$-step return $G_{t:t+n}$ as a pure function of $t$ and $n$. With $t + n = T = 4$ it is the full return, since $V_4 = 0$, which every check below substitutes.{{< /marginnote >}}
 
 ```js
-const gn = await wl`Function[{t, n}, Sum[\[Gamma]^(k - 1) Subscript[R, t + k], {k, 1, Min[n, 4 - t]}] + If[t + n < 4, \[Gamma]^n Subscript[V, t + n], 0]]`
-const glam = await wl`Function[{t}, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) ${gn}[t, n], {n, 1, 3 - t}] + \[Lambda]^(3 - t) ${gn}[t, 4 - t]]`
-await show`Collect[Expand[${glam}[2]], \[Lambda]]`
+const gn = await show`Function[{t, n}, Sum[\[Gamma]^(k - 1) Subscript[R, t + k], {k, 1, n}] + \[Gamma]^n Subscript[V, t + n]]`
+```
+
+$$
+g = \{t,n\}\mapsto \sum _{k=1}^n \gamma ^{k-1} R_{t+k}+\gamma ^n V_{t+n}
+$$
+
+{{< marginnote >}}The episodic $\lambda$-return {{< eqref "eq:tr-lambda-episodic" >}} with horizon $T$, mixing whatever $n$-step returns $g$ it is given. With $T$ replaced by a horizon $h$ it is also the truncated return {{< eqref "eq:tr-truncated" >}}.{{< /marginnote >}}
+
+```js
+const glam = await show`Function[{t, T, g}, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) g[t, n], {n, 1, T - t - 1}] + \[Lambda]^(T - t - 1) g[t, T - t]]`
+```
+
+$$
+G^\lambda = \{t,T,g\}\mapsto (1-\lambda ) \sum _{n=1}^{T-t-1} \lambda ^{n-1} g(t,n)+\lambda ^{T-t-1} g(t,T-t)
+$$
+
+{{< marginnote >}}For $t = 2$ only the one-step return and the full return remain.{{< /marginnote >}}
+
+```js
+await show`Collect[Expand[${glam}[2, 4, ${gn}] /. Subscript[V, 4] -> 0], \[Lambda]]`
 ```
 
 $$
@@ -96,28 +114,37 @@ $$
 {{< marginnote >}}The recursion {{< eqref "eq:tr-lambda-recursion" >}}: the difference of the two sides vanishes at every $t = 0, \dots, 3$.{{< /marginnote >}}
 
 ```js
-await show`Table[Simplify[${glam}[t] - (Subscript[R, t + 1] + \[Gamma] ((1 - \[Lambda]) If[t + 1 < 4, Subscript[V, t + 1], 0] + \[Lambda] If[t + 1 < 4, ${glam}[t + 1], 0]))], {t, 0, 3}]`
+await show`Table[Simplify[${glam}[t, 4, ${gn}] - (Subscript[R, t + 1] + \[Gamma] ((1 - \[Lambda]) Subscript[V, t + 1] + \[Lambda] If[t + 1 < 4, ${glam}[t + 1, 4, ${gn}], 0])) /. Subscript[V, 4] -> 0], {t, 0, 3}]`
 ```
 
 $$
-\{0,0,0,0\}
+\Bigl(G_t^\lambda - R_{t+1} - \gamma\bigl[(1-\lambda)V_{t+1} + \lambda G_{t+1}^\lambda\bigr]\Bigr)_{t=0}^{3} = \{0,0,0,0\}
+$$
+
+{{< marginnote >}}The TD error $\delta_k$ for the fixed values $V_k$.{{< /marginnote >}}
+
+```js
+const tdErr = await show`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[V, k + 1] - Subscript[V, k]]`
+```
+
+$$
+\delta = \{k\}\mapsto R_{k+1}+\gamma  V_{k+1}-V_k
 $$
 
 {{< marginnote >}}The TD-error form {{< eqref "eq:tr-lambda-error" >}}, again at every $t$.{{< /marginnote >}}
 
 ```js
-const tdErr = await wl`Function[{k}, Subscript[R, k + 1] + \[Gamma] If[k + 1 < 4, Subscript[V, k + 1], 0] - Subscript[V, k]]`
-await show`Table[Simplify[${glam}[t] - Subscript[V, t] - Sum[(\[Gamma] \[Lambda])^(k - t) ${tdErr}[k], {k, t, 3}]], {t, 0, 3}]`
+await show`Table[Simplify[${glam}[t, 4, ${gn}] - Subscript[V, t] - Sum[(\[Gamma] \[Lambda])^(k - t) ${tdErr}[k], {k, t, 3}] /. Subscript[V, 4] -> 0], {t, 0, 3}]`
 ```
 
 $$
-\{0,0,0,0\}
+\Bigl(G_t^\lambda - V_t - \sum_{k=t}^{3}(\gamma\lambda)^{k-t}\delta_k\Bigr)_{t=0}^{3} = \{0,0,0,0\}
 $$
 
 {{< marginnote >}}The two ends of the family: at $\lambda = 0$ the TD(0) target, at $\lambda = 1$ the Monte Carlo return.{{< /marginnote >}}
 
 ```js
-await show`{${glam}[0] /. \[Lambda] -> 0, Expand[${glam}[0] /. \[Lambda] -> 1]}`
+await show`{${glam}[0, 4, ${gn}] /. {Subscript[V, 4] -> 0, \[Lambda] -> 0}, Expand[${glam}[0, 4, ${gn}] /. {Subscript[V, 4] -> 0, \[Lambda] -> 1}]}`
 ```
 
 $$
@@ -177,16 +204,51 @@ where the last step is {{< eqref "eq:tr-lambda-error" >}}.
 
 Online, the weights do change within the episode, and the equivalence becomes approximate, with an error of order $\alpha^2$ per episode. For small step sizes TD($\lambda$) and the offline $\lambda$-return algorithm are practically indistinguishable; for large ones TD($\lambda$) is markedly worse and can become unstable, because a state's value is adjusted repeatedly with stale TD errors. {{< xref "sec:tr-true-online" "full" >}} removes this defect.
 
-{{< marginnote >}}Offline equivalence on a three-step episode with arbitrary linear features $\mathbf{x}_t \in \mathbb{R}^2$ and fixed weights: backward minus forward total update.{{< /marginnote >}}
+{{< marginnote >}}A three-step episode with arbitrary linear features $\mathbf{x}_t \in \mathbb{R}^2$, one row per time step, and $\mathbf{x}_3 = \mathbf{0}$ for the terminal state.{{< /marginnote >}}
 
 ```js
-const xsT = await wl`Table[If[t < 3, {Subscript[x, t, 1], Subscript[x, t, 2]}, {0, 0}], {t, 0, 3}]`
-const wFix = await wl`{Subscript[w, 1], Subscript[w, 2]}`
-await show`Module[{v, d, z, gl, back, fwd}, v = Function[t, ${wFix} . ${xsT}[[t + 1]]]; d = Function[t, Subscript[R, t + 1] + \[Gamma] v[t + 1] - v[t]]; z = Function[t, Sum[(\[Gamma] \[Lambda])^(t - k) ${xsT}[[k + 1]], {k, 0, t}]]; gl = Function[t, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) (Sum[\[Gamma]^(j - 1) Subscript[R, t + j], {j, 1, n}] + \[Gamma]^n v[t + n]), {n, 1, 2 - t}] + \[Lambda]^(2 - t) Sum[\[Gamma]^(j - 1) Subscript[R, t + j], {j, 1, 3 - t}]]; back = Sum[\[Alpha] d[t] z[t], {t, 0, 2}]; fwd = Sum[\[Alpha] (gl[t] - v[t]) ${xsT}[[t + 1]], {t, 0, 2}]; Simplify[back - fwd]]`
+const xs = await show`Table[If[t < 3, {Subscript[x, t, 1], Subscript[x, t, 2]}, {0, 0}], {t, 0, 3}]`
 ```
 
 $$
-\{0,0\}
+\mathbf{X} = \left(
+\begin{array}{cc}
+ x_{0,1} & x_{0,2} \\
+ x_{1,1} & x_{1,2} \\
+ x_{2,1} & x_{2,2} \\
+ 0 & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Symbolic weights, held fixed during the episode.{{< /marginnote >}}
+
+```js
+const ws = await show`{Subscript[w, 1], Subscript[w, 2]}`
+```
+
+$$
+\mathbf{w} = \left\{w_1,w_2\right\}
+$$
+
+{{< marginnote >}}The accumulating trace with fixed weights: with linear features the gradient is $\mathbf{x}_k$, the row $k + 1$ of $\mathbf{X}$.{{< /marginnote >}}
+
+```js
+const zAcc = await show`Function[{t, X}, Sum[(\[Gamma] \[Lambda])^(t - k) X[[k + 1]], {k, 0, t}]]`
+```
+
+$$
+\mathbf{z} = \{t,X\}\mapsto \sum _{k=0}^t (\gamma  \lambda )^{t-k} X[[k+1]]
+$$
+
+{{< marginnote >}}Offline equivalence: the total backward update $\sum_t\alpha\delta_t\mathbf{z}_t$ minus the total forward update, with the values $V_k = \mathbf{w}^\top\mathbf{x}_k$ substituted.{{< /marginnote >}}
+
+```js
+await show`Simplify[Sum[\[Alpha] ${tdErr}[t] ${zAcc}[t, ${xs}], {t, 0, 2}] - Sum[\[Alpha] (${glam}[t, 3, ${gn}] - Subscript[V, t]) ${xs}[[t + 1]], {t, 0, 2}] /. Subscript[V, k_] :> ${ws} . ${xs}[[k + 1]]]`
+```
+
+$$
+\sum_{t=0}^{2}\alpha\delta_t\mathbf{z}_t - \sum_{t=0}^{2}\alpha\bigl[G_t^\lambda - V_t\bigr]\mathbf{x}_t = \{0,0\}
 $$
 
 ### What TD($\lambda$) Converges To {#sec:tr-bound}
@@ -226,7 +288,7 @@ Rearranging gives the first inequality, since $\lVert\Pi v_\pi - v_\pi\rVert_\mu
 
 At $\lambda = 0$ this is the bound of {{< xref "thm:vfa-td-bound" "full" >}}; as $\lambda \to 1$ it tends to the Monte Carlo optimum. Yet in practice $\lambda = 1$ is rarely the best choice: the bound is about the limit, while the speed of learning, which bootstrapping improves, usually matters more.
 
-{{< marginnote >}}The contraction factor of $\mathbf{T}^{(\lambda)}$ along an eigenvalue $p$ of $\mathbf{P}_\pi$: summing the series gives $\gamma(1 - \lambda)p/(1 - \gamma\lambda p)$, and $\kappa$ at $p = 1$.{{< /marginnote >}}
+{{< marginnote >}}The contraction factor of $\mathbf{T}^{(\lambda)}$ along an eigenvalue $p$ of $\mathbf{P}_\pi$: summing the series gives $\gamma(1 - \lambda)p/(1 - \gamma\lambda p)$.{{< /marginnote >}}
 
 ```js
 const serP = await show`Assuming[0 < \[Gamma] < 1 && 0 <= \[Lambda] <= 1 && 0 < p <= 1, Simplify[Sum[(1 - \[Lambda]) \[Lambda]^n \[Gamma]^(n + 1) p^(n + 1), {n, 0, Infinity}]]]`
@@ -236,10 +298,19 @@ $$
 (1-\lambda)\sum_{n \ge 0}\lambda^n\gamma^{n+1}p^{n+1} = \frac{p \gamma  (-1+\lambda )}{-1+p \gamma  \lambda }
 $$
 
+{{< marginnote >}}At $p = 1$, the eigenvalue of $\mathbf{P}_\pi$ carried by constant vectors, the factor is $\kappa$.{{< /marginnote >}}
+
+```js
+const kap = await show`${serP} /. p -> 1`
+```
+
+$$
+\kappa = \frac{\gamma  (-1+\lambda )}{-1+\gamma  \lambda }
+$$
+
 {{< marginnote >}}The gap between the book's factor $(1 - \gamma\lambda)/(1 - \gamma)$ and the sharper $1/(1 - \kappa^2)$ is a nonnegative rational function.{{< /marginnote >}}
 
 ```js
-const kap = await wl`${serP} /. p -> 1`
 await show`Factor[(1 - \[Gamma] \[Lambda])/(1 - \[Gamma]) - 1/(1 - ${kap}^2)]`
 ```
 
@@ -298,30 +369,82 @@ The update of $\mathbf{w}$ in the box is {{< eqref "eq:tr-dutch" >}} rearranged:
 For linear function approximation, the weight vectors $\mathbf{w}_t$ produced by {{< xref "alg:tr-true-online" "full" >}} coincide, for every $t \le T$, with the diagonal $\mathbf{w}_t^t$ of the online $\lambda$-return algorithm {{< eqref "eq:tr-online-lambda" >}}.
 {{< /theorem >}}
 
-The general proof (van Seijen et al., appendix) finds a recursion for $\mathbf{w}_{t+1}^{t+1} - \mathbf{w}_t^t$ by comparing two consecutive rows of the triangle $\{\mathbf{w}_k^h\}$ and expressing their difference through a trace. Rather than reproduce it, we verify the theorem symbolically. The script below runs the online $\lambda$-return algorithm literally, redoing all updates at each horizon and bootstrapping from the diagonal, and runs true online TD($\lambda$) on the same three-step episode with arbitrary features $\mathbf{x}_0, \mathbf{x}_1, \mathbf{x}_2 \in \mathbb{R}^2$, rewards, step size and initial weights.
+The general proof (van Seijen et al., appendix) finds a recursion for $\mathbf{w}_{t+1}^{t+1} - \mathbf{w}_t^t$ by comparing two consecutive rows of the triangle $\{\mathbf{w}_k^h\}$ and expressing their difference through a trace. Rather than reproduce it, we verify the theorem symbolically. The blocks below run the online $\lambda$-return algorithm literally, redoing all updates at each horizon and bootstrapping from the diagonal, and run true online TD($\lambda$) on the same three-step episode with arbitrary features $\mathbf{x}_0, \mathbf{x}_1, \mathbf{x}_2 \in \mathbb{R}^2$, rewards, step size and initial weights.
 
-{{< marginnote >}}The online $\lambda$-return algorithm, literally: for each horizon $h$, redo all updates from $\mathbf{w}_0$ with targets $G^\lambda_{t:h}$ that bootstrap from the diagonal weights; return the diagonal. The display checks the first row: at horizon $1$ the algorithm makes exactly one TD(0) step.{{< /marginnote >}}
+{{< marginnote >}}The target $G_{t:h}^\lambda$ of the online $\lambda$-return algorithm: the $\lambda$-mixture $G$ of the $n$-step returns $g$ of {{< xref "sec:tr-wl-lambda" "full" >}}, with each value $V_k$ read off the diagonal $W$ computed so far, $\mathbf{w}_{k-1}^\top\mathbf{x}_k$.{{< /marginnote >}}
 
 ```js
-const xsO = await wl`{{Subscript[x, 0, 1], Subscript[x, 0, 2]}, {Subscript[x, 1, 1], Subscript[x, 1, 2]}, {Subscript[x, 2, 1], Subscript[x, 2, 2]}, {0, 0}}`
-const w0O = await wl`{Subscript[w, 1], Subscript[w, 2]}`
-const onlineDiag = await wl`Fold[Function[{diag, h}, With[{gn = Function[{t, n}, Sum[\[Gamma]^(j - 1) Subscript[R, t + j], {j, 1, n}] + If[t + n < 3, \[Gamma]^n diag[[t + n]] . ${xsO}[[t + n + 1]], 0]]}, With[{gl = Function[{t}, (1 - \[Lambda]) Sum[\[Lambda]^(n - 1) gn[t, n], {n, 1, h - t - 1}] + \[Lambda]^(h - t - 1) gn[t, h - t]]}, Append[diag, Expand[Fold[Function[{w, t}, w + \[Alpha] (gl[t] - w . ${xsO}[[t + 1]]) ${xsO}[[t + 1]]], ${w0O}, Range[0, h - 1]]]]]]], {${w0O}}, {1, 2, 3}]`
-await show`Simplify[${onlineDiag}[[2]] - (${w0O} + \[Alpha] (Subscript[R, 1] + \[Gamma] ${w0O} . ${xsO}[[2]] - ${w0O} . ${xsO}[[1]]) ${xsO}[[1]])]`
+const lrTarget = await show`Function[{t, h, W, X, G, g}, G[t, h, g] /. Subscript[V, k_] :> W[[k]] . X[[k + 1]]]`
 ```
 
 $$
-\{0,0\}
+\mathrm{target} = \{t,h,W,X,G,g\}\mapsto G(t,h,g)\text{/.}\, V_{\text{k$\_$}}:\to W[[k]].X[[k+1]]
 $$
 
-{{< marginnote >}}True online TD($\lambda$) of {{< xref "alg:tr-true-online" "full" >}} on the same episode, and the difference of the two weight sequences: identically zero.{{< /marginnote >}}
+{{< marginnote >}}Row $h$ of the triangle {{< eqref "eq:tr-online-lambda" >}}: redo all $h$ updates from $\mathbf{w}_0$, the first entry of $W$, toward the targets $\mathit{tg}$ of horizon $h$.{{< /marginnote >}}
 
 ```js
-const trueOnline = await wl`FoldList[Function[{st, t}, Module[{w = st[[1]], z = st[[2]], vo = st[[3]], v, v1, d, zn}, v = w . ${xsO}[[t + 1]]; v1 = w . ${xsO}[[t + 2]]; d = Subscript[R, t + 1] + \[Gamma] v1 - v; zn = \[Gamma] \[Lambda] z + (1 - \[Alpha] \[Gamma] \[Lambda] z . ${xsO}[[t + 1]]) ${xsO}[[t + 1]]; {Expand[w + \[Alpha] (d + v - vo) zn - \[Alpha] (v - vo) ${xsO}[[t + 1]]], zn, v1}]], {${w0O}, {0, 0}, 0}, {0, 1, 2}][[All, 1]]`
-await show`Expand[${trueOnline} - ${onlineDiag}]`
+const lrRow = await show`Function[{h, W, X, G, g, tg}, Fold[Function[{w, t}, w + \[Alpha] (tg[t, h, W, X, G, g] - w . X[[t + 1]]) X[[t + 1]]], First[W], Range[0, h - 1]]]`
 ```
 
 $$
-\left(
+\begin{aligned}
+\mathrm{row} = {} & \{h,W,X,G,g,\text{tg}\}\mapsto \text{Fold}[ \\ &\qquad \{w,t\}\mapsto w+\alpha  (\text{tg}(t,h,W,X,G,g)-w.X[[t+1]]) X[[t+1]], \\ &\qquad \text{First}[W],\text{Range}[0,h-1]]
+\end{aligned}
+$$
+
+{{< marginnote >}}The output of the algorithm is the diagonal: the last weights of each row, appended for $h = 1, 2, 3$ to $\{\mathbf{w}_0\}$.{{< /marginnote >}}
+
+```js
+const lrDiag = await show`Function[{w0, row}, Fold[Function[{W, h}, Append[W, Expand[row[h, W]]]], {w0}, {1, 2, 3}]]`
+```
+
+$$
+\begin{aligned}
+\mathrm{diag} = {} & \{\text{w0},\text{row}\}\mapsto \text{Fold}[\{W,h\}\mapsto \text{Append}[W,\text{Expand}[\text{row}(h,W)]], \\ &\qquad \{\text{w0}\},\{1,2,3\}]
+\end{aligned}
+$$
+
+{{< marginnote >}}A check of the first row: at horizon $1$ the algorithm makes exactly one TD(0) step.{{< /marginnote >}}
+
+```js
+await show`Simplify[${lrDiag}[${ws}, Function[{h, W}, ${lrRow}[h, W, ${xs}, ${glam}, ${gn}, ${lrTarget}]]][[2]] - (${ws} + \[Alpha] (Subscript[R, 1] + \[Gamma] ${ws} . ${xs}[[2]] - ${ws} . ${xs}[[1]]) ${xs}[[1]])]`
+```
+
+$$
+\mathbf{w}_1 - \bigl(\mathbf{w}_0 + \alpha\delta_0\mathbf{x}_0\bigr) = \{0,0\}
+$$
+
+{{< marginnote >}}One step of the dutch trace {{< eqref "eq:tr-dutch" >}}, from the previous trace $z$ and the current features $x$.{{< /marginnote >}}
+
+```js
+const dutch = await show`Function[{z, x}, \[Gamma] \[Lambda] z + (1 - \[Alpha] \[Gamma] \[Lambda] z . x) x]`
+```
+
+$$
+\mathrm{dutch} = \{z,x\}\mapsto \gamma  \lambda  z+(1-\alpha  \gamma  \lambda  z.x) x
+$$
+
+{{< marginnote >}}The weight update of {{< xref "alg:tr-true-online" "full" >}}, given the new trace $z$, $\mathit{vo} = V_{\text{old}}$, the features $x$ and $x'$ (here $\mathit{x1}$) and the reward $r$; it also returns $V'$, the next $V_{\text{old}}$.{{< /marginnote >}}
+
+```js
+const toStep = await show`Function[{w, z, vo, x, x1, r}, With[{v = w . x, v1 = w . x1}, {w + \[Alpha] (r + \[Gamma] v1 - v + v - vo) z - \[Alpha] (v - vo) x, v1}]]`
+```
+
+$$
+\begin{aligned}
+\mathrm{step} = {} & \{w,z,\text{vo},x,\text{x1},r\}\mapsto \text{With}[\{v=w.x,\text{v1}=w.\text{x1}\}, \\ &\qquad \{w+\alpha  (r+\gamma  \text{v1}-v+v-\text{vo}) z-\alpha  (v-\text{vo}) x,\text{v1}\}]
+\end{aligned}
+$$
+
+{{< marginnote >}}True online TD($\lambda$) run on the same episode from $\mathbf{z} = \mathbf{0}$, $V_{\text{old}} = 0$, minus the diagonal of the online $\lambda$-return algorithm: identically zero.{{< /marginnote >}}
+
+```js
+await show`Expand[FoldList[Function[{st, t}, With[{zn = ${dutch}[st[[2]], ${xs}[[t + 1]]]}, Insert[Expand[${toStep}[st[[1]], zn, st[[3]], ${xs}[[t + 1]], ${xs}[[t + 2]], Subscript[R, t + 1]]], zn, 2]]], {${ws}, {0, 0}, 0}, {0, 1, 2}][[All, 1]] - ${lrDiag}[${ws}, Function[{h, W}, ${lrRow}[h, W, ${xs}, ${glam}, ${gn}, ${lrTarget}]]]]`
+```
+
+$$
+\bigl(\mathbf{w}_t - \mathbf{w}_t^t\bigr)_{t=0}^{3} = \left(
 \begin{array}{cc}
  0 & 0 \\
  0 & 0 \\
@@ -358,23 +481,40 @@ Unrolling $\mathbf{w}_{t+1} = \mathbf{F}_t\mathbf{w}_t + \alpha G\mathbf{x}_t$ g
 
 This $\mathbf{z}_t$ is the dutch trace {{< eqref "eq:tr-dutch" >}} with $\gamma\lambda = 1$.{{< sidenote >}}Sutton and Barto define $\mathbf{a}_t \doteq \mathbf{F}_t\mathbf{F}_{t-1}\cdots\mathbf{F}_0\mathbf{w}_0$ but initialize $\mathbf{a}_0 = \mathbf{w}_0$ and apply the recursion $\mathbf{a}_t = \mathbf{F}_t\mathbf{a}_{t-1}$ only for $1 \le t < T$. That produces $\mathbf{F}_{T-1}\cdots\mathbf{F}_1\mathbf{w}_0$, without the factor $\mathbf{F}_0$. Their own definition gives $\mathbf{a}_0 = \mathbf{F}_0\mathbf{w}_0 = \mathbf{w}_0 - \alpha\mathbf{x}_0\mathbf{x}_0^\top\mathbf{w}_0$, or equivalently the start $\mathbf{a}_{-1} = \mathbf{w}_0$ used in the proposition. The two coincide when $\mathbf{x}_0^\top\mathbf{w}_0 = 0$, in particular for the usual $\mathbf{w}_0 = \mathbf{0}$; the second check below gives the error otherwise.{{< /sidenote >}} Eligibility traces, it seems, are what any efficient implementation of a long-horizon prediction needs, TD or not.
 
-{{< marginnote >}}LMS run to the end of a three-step episode versus the dutch-trace recursion {{< eqref "eq:tr-dutch-mc" >}}, with arbitrary $\mathbf{x}_t \in \mathbb{R}^2$: the difference vanishes.{{< /marginnote >}}
+{{< marginnote >}}One LMS step toward the final return $G$.{{< /marginnote >}}
 
 ```js
-const lms = await wl`Fold[Function[{w, t}, w + \[Alpha] (G - w . ${xsO}[[t + 1]]) ${xsO}[[t + 1]]], ${w0O}, {0, 1, 2}]`
-const dutchMC = await wl`Fold[Function[{st, t}, {st[[1]] - \[Alpha] ${xsO}[[t + 1]] (${xsO}[[t + 1]] . st[[1]]), st[[2]] + (1 - \[Alpha] st[[2]] . ${xsO}[[t + 1]]) ${xsO}[[t + 1]]}], {${w0O}, {0, 0}}, {0, 1, 2}]`
-await show`Expand[${lms} - (${dutchMC}[[1]] + \[Alpha] G ${dutchMC}[[2]])]`
+const lmsStep = await show`Function[{w, x}, w + \[Alpha] (G - w . x) x]`
 ```
 
 $$
-\{0,0\}
+\mathrm{lms} = \{w,x\}\mapsto w+\alpha  (G-w.x) x
+$$
+
+{{< marginnote >}}One step of the fading recursion for $\mathbf{a}_t$ in {{< eqref "eq:tr-dutch-mc" >}}, $\mathbf{a} \mapsto \mathbf{F}_t\mathbf{a} = \mathbf{a} - \alpha\mathbf{x}_t(\mathbf{x}_t^\top\mathbf{a})$.{{< /marginnote >}}
+
+```js
+const fade = await show`Function[{a, x}, a - \[Alpha] x (x . a)]`
+```
+
+$$
+\mathrm{fade} = \{a,x\}\mapsto a-\alpha  x x.a
+$$
+
+{{< marginnote >}}LMS run to the end of the three-step episode, minus $\mathbf{a}_2 + \alpha G\mathbf{z}_2$, with $\mathbf{z}_2$ the dutch trace at $\gamma = \lambda = 1$: the difference vanishes.{{< /marginnote >}}
+
+```js
+await show`Expand[Fold[${lmsStep}, ${ws}, Most[${xs}]] - (Fold[${fade}, ${ws}, Most[${xs}]] + \[Alpha] G (Fold[${dutch}, {0, 0}, Most[${xs}]] /. {\[Gamma] -> 1, \[Lambda] -> 1}))]`
+```
+
+$$
+\mathbf{w}_3 - \bigl(\mathbf{a}_2 + \alpha G\mathbf{z}_2\bigr) = \{0,0\}
 $$
 
 {{< marginnote >}}The same comparison with the start $\mathbf{a}_0 = \mathbf{w}_0$ and the recursion run only for $t = 1, 2$: the result misses $\mathbf{F}_2\mathbf{F}_1(\mathbf{F}_0 - \mathbf{I})\mathbf{w}_0$, whose first-order term in $\alpha$ is $-\alpha\mathbf{x}_0(\mathbf{x}_0^\top\mathbf{w}_0)$, shown here.{{< /marginnote >}}
 
 ```js
-const aBook = await wl`Fold[Function[{a, t}, a - \[Alpha] ${xsO}[[t + 1]] (${xsO}[[t + 1]] . a)], ${w0O}, {1, 2}]`
-await show`Map[Factor, Normal[Series[${lms} - (${aBook} + \[Alpha] G ${dutchMC}[[2]]), {\[Alpha], 0, 1}]]]`
+await show`Map[Factor, Normal[Series[Fold[${lmsStep}, ${ws}, Most[${xs}]] - (Fold[${fade}, ${ws}, ${xs}[[2 ;; 3]]] + \[Alpha] G (Fold[${dutch}, {0, 0}, Most[${xs}]] /. {\[Gamma] -> 1, \[Lambda] -> 1})), {\[Alpha], 0, 1}]]]`
 ```
 
 $$
@@ -465,16 +605,24 @@ $$
 
 an off-policy **Expected Sarsa($\lambda$)**. Two caveats. At $\lambda = 1$ these methods are related to Monte Carlo only in expectation, not episode by episode: they make irrevocable updates along the way, whereas an importance-sampled Monte Carlo update would be canceled entirely by a later zero ratio. Provisional-weight methods, PTD($\lambda$) and PQ($\lambda$), restore an exact equivalence. And for $\lambda < 1$ all of them bootstrap off-policy with function approximation: the deadly triad of {{< xref "sec:off-deadly-triad" "full" >}} applies. Off-policy traces correct the targets, not the distribution of updates.
 
-{{< marginnote >}}The expansion {{< eqref "eq:tr-offpolicy-sum" >}} is exact for fixed values: an episode of length $3$ with arbitrary ratios $\rho_k$ and constant $\gamma, \lambda$ ($\gamma_3 = 0$ at termination).{{< /marginnote >}}
+{{< marginnote >}}One backward step of the off-policy $\lambda$-return {{< eqref "eq:tr-offpolicy-return" >}}, from $g = G_{k+1}^{\lambda s}$ to $G_k^{\lambda s}$, with arbitrary ratios $\rho_k$ and constant $\gamma, \lambda$. On an episode of length $3$ it runs for $k = 2, \dots, t$ from $G_3^{\lambda s} = 0$; termination is the value $V_3 = 0$.{{< /marginnote >}}
 
 ```js
-const gOff = await wl`Function[{t}, Fold[Function[{g, k}, Subscript[\[Rho], k] (Subscript[R, k + 1] + If[k + 1 < 3, \[Gamma] ((1 - \[Lambda]) Subscript[V, k + 1] + \[Lambda] g), 0]) + (1 - Subscript[\[Rho], k]) Subscript[V, k]], 0, Range[2, t, -1]]]`
-const dOff = await wl`Function[{k}, Subscript[R, k + 1] + If[k + 1 < 3, \[Gamma] Subscript[V, k + 1], 0] - Subscript[V, k]]`
-await show`Table[Simplify[${gOff}[t] - (Subscript[V, t] + Subscript[\[Rho], t] Sum[${dOff}[k] Product[\[Gamma] \[Lambda] Subscript[\[Rho], i], {i, t + 1, k}], {k, t, 2}])], {t, 0, 2}]`
+const offStep = await show`Function[{g, k}, Subscript[\[Rho], k] (Subscript[R, k + 1] + \[Gamma] ((1 - \[Lambda]) Subscript[V, k + 1] + \[Lambda] g)) + (1 - Subscript[\[Rho], k]) Subscript[V, k]]`
 ```
 
 $$
-\{0,0,0\}
+\operatorname{back}_s = \{g,k\}\mapsto \rho _k \left(R_{k+1}+\gamma  \left((1-\lambda ) V_{k+1}+\lambda  g\right)\right)+\left(1-\rho _k\right) V_k
+$$
+
+{{< marginnote >}}The expansion {{< eqref "eq:tr-offpolicy-sum" >}} is exact for fixed values; $\delta_k^s$ is the TD error $\delta_k$ of {{< xref "sec:tr-wl-lambda" "full" >}}, since $\gamma$ is constant.{{< /marginnote >}}
+
+```js
+await show`Table[Simplify[Fold[${offStep}, 0, Range[2, t, -1]] - (Subscript[V, t] + Subscript[\[Rho], t] Sum[${tdErr}[k] Product[\[Gamma] \[Lambda] Subscript[\[Rho], i], {i, t + 1, k}], {k, t, 2}]) /. Subscript[V, 3] -> 0], {t, 0, 2}]`
+```
+
+$$
+\Bigl(G_t^{\lambda s} - V_t - \rho_t\sum_{k=t}^{2}\delta_k\prod_{i=t+1}^{k}\gamma\lambda\rho_i\Bigr)_{t=0}^{2} = \{0,0,0\}
 $$
 
 {{< marginnote >}}The control variate costs nothing in expectation: with two actions, $\rho = \pi/b$, action-conditional returns $g_1, g_2$ and any baseline $V$, the behavior expectation of the one-step target is the target-policy expectation.{{< /marginnote >}}
@@ -484,7 +632,7 @@ await show`Simplify[Sum[{Subscript[b, 1], 1 - Subscript[b, 1]}[[a]] (({Subscript
 ```
 
 $$
--g_2 \left(-1+\pi _1\right)+g_1 \pi _1
+\sum_{a=1}^{2} b(a)\bigl[\rho(a)\,g_a + (1 - \rho(a))V\bigr] = -g_2 \left(-1+\pi _1\right)+g_1 \pi _1
 $$
 
 ## Watkins's Q($\lambda$) and Tree-Backup($\lambda$) {#sec:tr-qlambda}
@@ -560,15 +708,24 @@ The weights of the $\lambda$-return decay by the factor $\lambda$ per step. Find
 {{< details summary="Solution" >}}
 Solve $\lambda^{\tau} = \frac{1}{2}$, so $\tau_\lambda = \ln 2/\ln(1/\lambda)$.
 
-{{< marginnote >}}The half-life and its value at $\lambda = 0.9$ and $0.99$.{{< /marginnote >}}
+{{< marginnote >}}The half-life, the solution of $\lambda^{\tau} = \frac{1}{2}$.{{< /marginnote >}}
 
 ```js
-const halfLife = await wl`Log[2]/Log[1/\[Lambda]]`
+const halfLife = await show`Log[2]/Log[1/\[Lambda]]`
+```
+
+$$
+\tau_\lambda = \frac{\log (2)}{\log \left(\frac{1}{\lambda }\right)}
+$$
+
+{{< marginnote >}}After $\tau_\lambda$ steps the weight is indeed halved; the half-life at $\lambda = 0.9$ and $0.99$.{{< /marginnote >}}
+
+```js
 await show`{Simplify[(\[Lambda]^${halfLife}), 0 < \[Lambda] < 1], N[${halfLife} /. \[Lambda] -> {9/10, 99/100}]}`
 ```
 
 $$
-\left\{\frac{1}{2},\{6.57881,68.9676\}\right\}
+\bigl(\lambda^{\tau_\lambda},\ (\tau_{0.9}, \tau_{0.99})\bigr) = \left\{\frac{1}{2},\{6.57881,68.9676\}\right\}
 $$
 
 So $\tau_{0.9} \approx 6.6$ and $\tau_{0.99} \approx 69$ steps. The trace decays by $\gamma\lambda$ per step, so its half-life is $\ln 2/\ln(1/(\gamma\lambda))$, shorter than $\tau_\lambda$ when $\gamma < 1$: discounting and bootstrapping shorten the memory together.
@@ -579,15 +736,14 @@ Take tabular (one-hot) features, $\mathbf{x}_t = \mathbf{e}_{S_t}$. Show that th
 {{< /thm >}}
 
 {{< details summary="Solution" >}}
-{{< marginnote >}}One dutch-trace step with $\mathbf{x} = \mathbf{e}_1$ in three dimensions, then at $\alpha = 1$.{{< /marginnote >}}
+{{< marginnote >}}One dutch-trace step (the function of {{< xref "sec:tr-true-online" "full" >}}) with $\mathbf{x} = \mathbf{e}_1$ in three dimensions, then at $\alpha = 1$.{{< /marginnote >}}
 
 ```js
-const dutchStep = await wl`Function[{z, x}, \[Gamma] \[Lambda] z + (1 - \[Alpha] \[Gamma] \[Lambda] z . x) x]`
-await show`{Collect[${dutchStep}[{Subscript[z, 1], Subscript[z, 2], Subscript[z, 3]}, {1, 0, 0}], Subscript[z, 1], Factor], ${dutchStep}[{Subscript[z, 1], Subscript[z, 2], Subscript[z, 3]}, {1, 0, 0}] /. \[Alpha] -> 1}`
+await show`{Collect[${dutch}[{Subscript[z, 1], Subscript[z, 2], Subscript[z, 3]}, {1, 0, 0}], Subscript[z, 1], Factor], ${dutch}[{Subscript[z, 1], Subscript[z, 2], Subscript[z, 3]}, {1, 0, 0}] /. \[Alpha] -> 1}`
 ```
 
 $$
-\left(
+\bigl(\mathbf{z}_t,\ \mathbf{z}_t\big|_{\alpha=1}\bigr) = \left(
 \begin{array}{ccc}
  1-(-1+\alpha ) \gamma  \lambda  z_1 & \gamma  \lambda  z_2 & \gamma  \lambda  z_3 \\
  1 & \gamma  \lambda  z_2 & \gamma  \lambda  z_3 \\
@@ -605,16 +761,34 @@ Prove that, for fixed action values $Q_k \doteq \hat q(S_k, A_k, \mathbf{w})$, t
 {{< details summary="Solution" >}}
 Subtract $Q_t$ from the recursion: $G_t^{\lambda a} - Q_t = \bigl(R_{t+1} + \gamma_{t+1}\bar V(S_{t+1}) - Q_t\bigr) + \gamma_{t+1}\lambda_{t+1}\rho_{t+1}(G_{t+1}^{\lambda a} - Q_{t+1}) = \delta_t^a + \gamma_{t+1}\lambda_{t+1}\rho_{t+1}(G_{t+1}^{\lambda a} - Q_{t+1})$, and unroll. A symbolic check for an episode of length $3$ with expected next values $\bar V_k$:
 
-{{< marginnote >}}The action-value expansion is exact for fixed values; the episode terminates after the third reward.{{< /marginnote >}}
+{{< marginnote >}}One backward step of the Expected Sarsa $\lambda$-return for fixed values, from $g = G_{k+1}^{\lambda a}$ to $G_k^{\lambda a}$. The episode terminates after the third reward, where $\bar V_3 = Q_3 = 0$ and $G_3^{\lambda a} = 0$.{{< /marginnote >}}
 
 ```js
-const gQ = await wl`Function[{t}, Fold[Function[{g, k}, Subscript[R, k + 1] + If[k + 1 < 3, \[Gamma] (Subscript[Vbar, k + 1] + \[Lambda] Subscript[\[Rho], k + 1] (g - Subscript[Q, k + 1])), 0]], 0, Range[2, t, -1]]]`
-const dQ = await wl`Function[{k}, Subscript[R, k + 1] + If[k + 1 < 3, \[Gamma] Subscript[Vbar, k + 1], 0] - Subscript[Q, k]]`
-await show`Table[Simplify[${gQ}[t] - (Subscript[Q, t] + Sum[${dQ}[k] Product[\[Gamma] \[Lambda] Subscript[\[Rho], i], {i, t + 1, k}], {k, t, 2}])], {t, 0, 2}]`
+const qStep = await show`Function[{g, k}, Subscript[R, k + 1] + \[Gamma] (Subscript[OverBar[V], k + 1] + \[Lambda] Subscript[\[Rho], k + 1] (g - Subscript[Q, k + 1]))]`
 ```
 
 $$
-\{0,0,0\}
+\operatorname{back}_a = \{g,k\}\mapsto R_{k+1}+\gamma  \left(\bar{V}_{k+1}+\lambda  \rho _{k+1} \left(g-Q_{k+1}\right)\right)
+$$
+
+{{< marginnote >}}The TD error $\delta_k^a$.{{< /marginnote >}}
+
+```js
+const dQ = await show`Function[{k}, Subscript[R, k + 1] + \[Gamma] Subscript[OverBar[V], k + 1] - Subscript[Q, k]]`
+```
+
+$$
+\delta^a = \{k\}\mapsto R_{k+1}+\gamma  \bar{V}_{k+1}-Q_k
+$$
+
+{{< marginnote >}}The action-value expansion is exact for every $t$.{{< /marginnote >}}
+
+```js
+await show`Table[Simplify[Fold[${qStep}, 0, Range[2, t, -1]] - (Subscript[Q, t] + Sum[${dQ}[k] Product[\[Gamma] \[Lambda] Subscript[\[Rho], i], {i, t + 1, k}], {k, t, 2}]) /. {Subscript[OverBar[V], 3] -> 0, Subscript[Q, 3] -> 0}], {t, 0, 2}]`
+```
+
+$$
+\Bigl(G_t^{\lambda a} - Q_t - \sum_{k=t}^{2}\delta_k^a\prod_{i=t+1}^{k}\gamma\lambda\rho_i\Bigr)_{t=0}^{2} = \{0,0,0\}
 $$
 
 The forward update $\alpha(G_t^{\lambda a} - Q_t)\nabla\hat q(S_t, A_t)$ summed over $t$ becomes, after exchanging the sums, $\alpha\sum_k\delta_k^a\mathbf{z}_k$ with $\mathbf{z}_k = \sum_{t \le k}\nabla\hat q(S_t, A_t)\prod_{i=t+1}^k\gamma_i\lambda_i\rho_i$, and splitting off the term $t = k$ gives $\mathbf{z}_k = \gamma_k\lambda_k\rho_k\mathbf{z}_{k-1} + \nabla\hat q(S_k, A_k)$. Unlike the state-value trace {{< eqref "eq:tr-offpolicy-trace" >}}, the ratio does not multiply the new gradient: the action $A_k$ whose value is updated needs no correction, as in one-step Expected Sarsa.
@@ -627,16 +801,14 @@ Let $\delta_t' \doteq R_{t+1} + \gamma\hat v(S_{t+1}, \mathbf{w}_t) - \hat v(S_t
 {{< details summary="Solution" >}}
 Write $V_{i,j} \doteq \hat v(S_i, \mathbf{w}_j)$; only the values $V_{i,i-1}$, each state valued by the weights in force when it was reached, appear in the $n$-step returns, and the sum telescopes in them. For $t = 0$, $k = 3$:
 
-{{< marginnote >}}Truncated $\lambda$-return with three components, against the sum of the "shifted" TD errors $\delta'_i$.{{< /marginnote >}}
+{{< marginnote >}}The truncated $\lambda$-return $G^\lambda_{0:3}$, built by the functions of {{< xref "sec:tr-wl-lambda" "full" >}}, against the sum of the "shifted" TD errors $\delta'_i$, which are the TD errors $\delta_i$ there once every $V_k$ is replaced by $V_{k,k-1}$.{{< /marginnote >}}
 
 ```js
-const gTr = await wl`Function[{n}, Sum[\[Gamma]^(j - 1) Subscript[R, j], {j, 1, n}] + \[Gamma]^n Subscript[V, n, n - 1]]`
-const dTr = await wl`Function[{i}, Subscript[R, i + 1] + \[Gamma] Subscript[V, i + 1, i] - Subscript[V, i, i - 1]]`
-await show`Simplify[(1 - \[Lambda]) (${gTr}[1] + \[Lambda] ${gTr}[2]) + \[Lambda]^2 ${gTr}[3] - (Subscript[V, 0, -1] + Sum[(\[Gamma] \[Lambda])^i ${dTr}[i], {i, 0, 2}])]`
+await show`Simplify[${glam}[0, 3, ${gn}] - (Subscript[V, 0] + Sum[(\[Gamma] \[Lambda])^i ${tdErr}[i], {i, 0, 2}]) /. Subscript[V, k_] :> Subscript[V, k, k - 1]]`
 ```
 
 $$
-0
+G^\lambda_{0:3} - \Bigl(V_{0,-1} + \sum_{i=0}^{2}(\gamma\lambda)^i\delta'_i\Bigr) = 0
 $$
 
 In general, $G^\lambda_{t:t+k} - V_{t,t-1} = \delta_t' + \gamma\lambda\,(G^\lambda_{t+1:t+k} - V_{t+1,t})$, by the argument of {{< xref "prop:tr-lambda-recursion" "full" >}} applied to the truncated return. Each $\delta_i'$ is computed once, when $R_{i+1}$ and $S_{i+1}$ arrive, and the target of the update at time $t + k$ is a running geometric sum of them: $O(1)$ work per step beyond the value computations, regardless of $k$.

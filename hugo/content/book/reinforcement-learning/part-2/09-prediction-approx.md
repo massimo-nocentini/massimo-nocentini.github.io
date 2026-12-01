@@ -222,10 +222,25 @@ Sutton and Barto state the weaker factor $\frac{1}{1-\gamma}$; the Pythagorean s
 
 All of this can be computed exactly on a three-state chain. From state 1 the agent moves to state 2 with probability $p$ and otherwise stays; from state 2 it moves to 1 or 3 with equal probability; state 3 returns to state 1 and pays a reward of 1. Two features, $\mathbf{x}(1) = (1, 0)^\top$, $\mathbf{x}(2) = (1, 1)^\top$, $\mathbf{x}(3) = (0, 1)^\top$, cannot represent every value function. We first find the on-policy distribution, then build $\mathbf{A}$ from its definition as an expectation and check it against $\mathbf{X}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\mathbf{X}$.
 
+{{< marginnote >}}The transition matrix of the chain, with $p$ the probability of leaving state 1.{{< /marginnote >}}
+
+```js
+const P = await show`{{1 - p, p, 0}, {1/2, 0, 1/2}, {1, 0, 0}}`
+```
+
+$$
+\mathbf{P} = \left(
+\begin{array}{ccc}
+ 1-p & p & 0 \\
+ \frac{1}{2} & 0 & \frac{1}{2} \\
+ 1 & 0 & 0 \\
+\end{array}
+\right)
+$$
+
 {{< marginnote >}}The stationary distribution $\mu$ spans the left null space of $\mathbf{P} - \mathbf{I}$; normalize it to sum to one.{{< /marginnote >}}
 
 ```js
-const P = await wl`{{1 - p, p, 0}, {1/2, 0, 1/2}, {1, 0, 0}}`
 const mu = await show`With[{n = First[NullSpace[Transpose[${P}] - IdentityMatrix[3]]]}, Simplify[n/Total[n]]]`
 ```
 
@@ -233,14 +248,58 @@ $$
 \mu = \left\{\frac{2}{2+3 p},\frac{2 p}{2+3 p},\frac{p}{2+3 p}\right\}
 $$
 
-{{< marginnote >}}$\mathbf{A}$ computed as $\sum_s\mu(s)\sum_{s'}\mathbf{P}_{ss'}\mathbf{x}(s)(\mathbf{x}(s) - \gamma\mathbf{x}(s'))^\top$; the block returns it only if it equals $\mathbf{X}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\mathbf{X}$. Note $\mathbf{A}_{12} \ne \mathbf{A}_{21}$: no objective has this field as its gradient.{{< /marginnote >}}
+{{< marginnote >}}The feature matrix, one row $\mathbf{x}(s)^\top$ per state.{{< /marginnote >}}
 
 ```js
-const X = await wl`{{1, 0}, {1, 1}, {0, 1}}`
-const rpi = await wl`{0, 0, 1}`
-const Dmu = await wl`DiagonalMatrix[${mu}]`
-const A = await show`With[{byExpectation = Sum[${mu}[[s]] ${P}[[s, s2]] Outer[Times, ${X}[[s]], ${X}[[s]] - \[Gamma] ${X}[[s2]]], {s, 3}, {s2, 3}]},
-  If[Simplify[byExpectation - Transpose[${X}] . ${Dmu} . (IdentityMatrix[3] - \[Gamma] ${P}) . ${X}] === {{0, 0}, {0, 0}}, Simplify[byExpectation], $Failed]]`
+const X = await show`{{1, 0}, {1, 1}, {0, 1}}`
+```
+
+$$
+\mathbf{X} = \left(
+\begin{array}{cc}
+ 1 & 0 \\
+ 1 & 1 \\
+ 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The expected reward, as a column: only leaving state 3 pays.{{< /marginnote >}}
+
+```js
+const rpi = await show`{{0}, {0}, {1}}`
+```
+
+$$
+\mathbf{r}_\pi = \left(
+\begin{array}{c}
+ 0 \\
+ 0 \\
+ 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The on-policy weights $\mu$ on the diagonal.{{< /marginnote >}}
+
+```js
+const Dmu = await show`DiagonalMatrix[${mu}]`
+```
+
+$$
+\mathbf{D} = \left(
+\begin{array}{ccc}
+ \frac{2}{2+3 p} & 0 & 0 \\
+ 0 & \frac{2 p}{2+3 p} & 0 \\
+ 0 & 0 & \frac{p}{2+3 p} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\mathbf{A}$ computed from its definition as an expectation, $\sum_s\mu(s)\sum_{s'}\mathbf{P}_{ss'}\mathbf{x}(s)(\mathbf{x}(s) - \gamma\mathbf{x}(s'))^\top$. Note $\mathbf{A}_{12} \ne \mathbf{A}_{21}$: no objective has this field as its gradient.{{< /marginnote >}}
+
+```js
+const A = await show`Simplify[Sum[${mu}[[s]] ${P}[[s, s2]] Outer[Times, ${X}[[s]], ${X}[[s]] - \[Gamma] ${X}[[s2]]], {s, 3}, {s2, 3}]]`
 ```
 
 $$
@@ -252,16 +311,45 @@ $$
 \right)
 $$
 
-{{< marginnote >}}The TD fixed point $\mathbf{w}_{\mathrm{TD}} = \mathbf{A}^{-1}\mathbf{b}$ with $\mathbf{b} = \mathbf{X}^\top\mathbf{D}\mathbf{r}_\pi$, as a function of $\gamma$ and $p$, one component per row.{{< /marginnote >}}
+{{< marginnote >}}It agrees with the matrix form $\mathbf{X}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\mathbf{X}$.{{< /marginnote >}}
 
 ```js
-const wTD = await wl`Simplify[Inverse[${A}] . (Transpose[${X}] . ${Dmu} . ${rpi})]`
-await show`Column[${wTD}]`
+await show`Simplify[${A} - Transpose[${X}] . ${Dmu} . (IdentityMatrix[3] - \[Gamma] ${P}) . ${X}]`
+```
+
+$$
+\mathbf{A} - \mathbf{X}^\top\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\mathbf{X} = \left(
+\begin{array}{cc}
+ 0 & 0 \\
+ 0 & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\mathbf{b} = \mathbf{X}^\top\mathbf{D}\mathbf{r}_\pi$: the reward is collected only in state 3, where only the second feature is active.{{< /marginnote >}}
+
+```js
+const bvec = await show`Transpose[${X}] . ${Dmu} . ${rpi}`
+```
+
+$$
+\mathbf{b} = \left(
+\begin{array}{c}
+ 0 \\
+ \frac{p}{2+3 p} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The TD fixed point $\mathbf{w}_{\mathrm{TD}} = \mathbf{A}^{-1}\mathbf{b}$ as a function of $\gamma$ and $p$.{{< /marginnote >}}
+
+```js
+const wTD = await show`Simplify[Inverse[${A}] . ${bvec}]`
 ```
 
 $$
 \mathbf{w}_{\mathrm{TD}} = \left(
-\begin{array}{l}
+\begin{array}{c}
  \frac{p (2-3 \gamma )}{-2 \left(3-4 \gamma +\gamma ^2\right)+p \left(-2-5 \gamma +5 \gamma ^2\right)} \\
  \frac{2+2 p-2 \gamma -p \gamma }{6+2 p-8 \gamma +5 p \gamma +2 \gamma ^2-5 p \gamma ^2} \\
 \end{array}
@@ -270,10 +358,25 @@ $$
 
 The stability argument rests on the row and column sums of the key matrix, both $(1 - \gamma)\mu$, and on the positive definiteness of its symmetric part, which we confirm for *all* $0 < \gamma < 1$ and $0 < p < 1$ through the leading principal minors (Sylvester's criterion).
 
-{{< marginnote >}}Column sums (first row of the output) and row sums (second row) of $\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})$: both equal $(1 - \gamma)\mu$.{{< /marginnote >}}
+{{< marginnote >}}The key matrix $\mathbf{M} = \mathbf{D}(\mathbf{I} - \gamma\mathbf{P})$.{{< /marginnote >}}
 
 ```js
-const M = await wl`${Dmu} . (IdentityMatrix[3] - \[Gamma] ${P})`
+const M = await show`Simplify[${Dmu} . (IdentityMatrix[3] - \[Gamma] ${P})]`
+```
+
+$$
+\mathbf{M} = \left(
+\begin{array}{ccc}
+ \frac{2+2 (-1+p) \gamma }{2+3 p} & -\frac{2 p \gamma }{2+3 p} & 0 \\
+ -\frac{p \gamma }{2+3 p} & \frac{2 p}{2+3 p} & -\frac{p \gamma }{2+3 p} \\
+ -\frac{p \gamma }{2+3 p} & 0 & \frac{p}{2+3 p} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Its column sums (first row of the output) and row sums (second row): both equal $(1 - \gamma)\mu$.{{< /marginnote >}}
+
+```js
 await show`Simplify[{Total[${M}], Total[${M}, {2}]}]`
 ```
 
@@ -308,10 +411,25 @@ $$
 \lVert\mathbf{y}\rVert_\mu^2 - \lVert\mathbf{P}\mathbf{y}\rVert_\mu^2 - \sum_s \mu(s)\sum_{s'}\mathbf{P}_{ss'}\bigl(y(s') - (\mathbf{P}\mathbf{y})(s)\bigr)^2 = 0
 $$
 
-{{< marginnote >}}$\Pi = \mathbf{X}(\mathbf{X}^\top\mathbf{D}\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{D}$ is idempotent, and $\mathbf{X}\mathbf{w}_{\mathrm{TD}} - \Pi(\mathbf{r}_\pi + \gamma\mathbf{P}\mathbf{X}\mathbf{w}_{\mathrm{TD}}) = \mathbf{0}$.{{< /marginnote >}}
+{{< marginnote >}}The $\mu$-orthogonal projection $\Pi = \mathbf{X}(\mathbf{X}^\top\mathbf{D}\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{D}$ onto the span of the features.{{< /marginnote >}}
 
 ```js
-const Proj = await wl`Simplify[${X} . Inverse[Transpose[${X}] . ${Dmu} . ${X}] . Transpose[${X}] . ${Dmu}]`
+const Proj = await show`Simplify[${X} . Inverse[Transpose[${X}] . ${Dmu} . ${X}] . Transpose[${X}] . ${Dmu}]`
+```
+
+$$
+\Pi = \left(
+\begin{array}{ccc}
+ \frac{3}{3+p} & \frac{p}{3+p} & -\frac{p}{3+p} \\
+ \frac{1}{3+p} & \frac{2+p}{3+p} & \frac{1}{3+p} \\
+ -\frac{2}{3+p} & \frac{2}{3+p} & \frac{1+p}{3+p} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}$\Pi$ is idempotent, and $\mathbf{X}\mathbf{w}_{\mathrm{TD}} - \Pi(\mathbf{r}_\pi + \gamma\mathbf{P}\mathbf{X}\mathbf{w}_{\mathrm{TD}}) = \mathbf{0}$.{{< /marginnote >}}
+
+```js
 await show`Simplify[{${Proj} . ${Proj} - ${Proj}, ${X} . ${wTD} - ${Proj} . (${rpi} + \[Gamma] ${P} . ${X} . ${wTD})}]`
 ```
 
@@ -322,18 +440,62 @@ $$
  0 & 0 & 0 \\
  0 & 0 & 0 \\
 \end{array}
-\right),\{0,0,0\}\right\}
+\right),\left(
+\begin{array}{c}
+ 0 \\
+ 0 \\
+ 0 \\
+\end{array}
+\right)\right\}
 $$
 
 Finally the bound. We compute $\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}_\pi$, the best weights $(\mathbf{X}^\top\mathbf{D}\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{D}\mathbf{v}_\pi$, and the ratio $\overline{\mathrm{VE}}(\mathbf{w}_{\mathrm{TD}})/\min_{\mathbf{w}}\overline{\mathrm{VE}}$ for $p = \frac{1}{2}$.
 
+{{< marginnote >}}The true values $\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}_\pi$.{{< /marginnote >}}
+
+```js
+const vpi = await show`Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${P}] . ${rpi}]`
+```
+
+$$
+\mathbf{v}_\pi = \left(
+\begin{array}{c}
+ -\frac{p \gamma ^2}{(-1+\gamma ) (2+p \gamma  (2+\gamma ))} \\
+ \frac{\gamma  (-1+\gamma -p \gamma )}{(-1+\gamma ) (2+p \gamma  (2+\gamma ))} \\
+ \frac{-2-2 (-1+p) \gamma +p \gamma ^2}{(-1+\gamma ) (2+p \gamma  (2+\gamma ))} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The squared $\mu$-norm $\mathbf{y}^\top\mathbf{D}\mathbf{y}$ of a column $\mathbf{y}$; the trace turns the $1 \times 1$ product into a number. $\overline{\mathrm{VE}}(\mathbf{w})$ is its value at $\mathbf{y} = \mathbf{v}_\pi - \mathbf{X}\mathbf{w}$.{{< /marginnote >}}
+
+```js
+const normMu = await show`Function[{y, d}, Tr[Transpose[y] . d . y]]`
+```
+
+$$
+\lVert\cdot\rVert_\mu^2 = \{y,d\}\mapsto \text{Tr}\left[y^T.d.y\right]
+$$
+
+{{< marginnote >}}The best weights, $(\mathbf{X}^\top\mathbf{D}\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{D}\mathbf{v}_\pi$.{{< /marginnote >}}
+
+```js
+const wMin = await show`Simplify[Inverse[Transpose[${X}] . ${Dmu} . ${X}] . Transpose[${X}] . ${Dmu} . ${vpi}]`
+```
+
+$$
+\arg\min_{\mathbf{w}}\overline{\mathrm{VE}}(\mathbf{w}) = \left(
+\begin{array}{c}
+ -\frac{p \left(-2+(3-2 p) \gamma +2 (1+p) \gamma ^2\right)}{(3+p) (-1+\gamma ) (2+p \gamma  (2+\gamma ))} \\
+ \frac{p^2 (-2+\gamma ) \gamma +p \left(-2+\gamma ^2\right)+2 \left(-1+\gamma ^2\right)}{(3+p) (-1+\gamma ) (2+p \gamma  (2+\gamma ))} \\
+\end{array}
+\right)
+$$
+
 {{< marginnote >}}The ratio is $1$ at $\gamma = 0$, where the TD target is the reward itself, and grows with $\gamma$.{{< /marginnote >}}
 
 ```js
-const vpi = await wl`Simplify[Inverse[IdentityMatrix[3] - \[Gamma] ${P}] . ${rpi}]`
-const ve = await wl`Function[w, Simplify[(${vpi} - ${X} . w) . ${Dmu} . (${vpi} - ${X} . w)]]`
-const wMin = await wl`Simplify[Inverse[Transpose[${X}] . ${Dmu} . ${X}] . Transpose[${X}] . ${Dmu} . ${vpi}]`
-const ratio = await show`Factor[(${ve}[${wTD}]/${ve}[${wMin}]) /. p -> 1/2]`
+const ratio = await show`Factor[(${normMu}[${vpi} - ${X} . ${wTD}, ${Dmu}]/${normMu}[${vpi} - ${X} . ${wMin}, ${Dmu}]) /. p -> 1/2]`
 ```
 
 $$
@@ -426,10 +588,19 @@ Cover a continuous state space with overlapping regions, say circles, and give e
 
 The generalization from a trained state $s$ to another state $s'$ is proportional to the number of tiles they share. In one dimension with $m$ tilings of width $w$ offset by $w/m$, two points at distance $\Delta$ share, on average over the position of $s$, $m\max(0, 1 - \Delta/w)$ tiles: a triangular kernel, and exactly $m - j$ tiles, wherever $s$ lies, when $\Delta = jw/m$ with $j \le m$: the interval between the two points contains $j$ tile boundaries, each from a different tiling.
 
+{{< marginnote >}}The number of tiles shared by $s$ and $s + d$ when $m$ tilings of unit width are offset by $1/m$: tiling $k$ counts if both points fall in the same of its tiles.{{< /marginnote >}}
+
+```js
+const shared = await show`Function[{s, d, m}, Sum[Boole[Floor[s + k/m] == Floor[s + d + k/m]], {k, 0, m - 1}]]`
+```
+
+$$
+\#\text{shared} = \{s,d,m\}\mapsto \sum _{k=0}^{m-1} \text{Boole}\left[\left\lfloor s+\frac{k}{m}\right\rfloor =\left\lfloor s+d+\frac{k}{m}\right\rfloor \right]
+$$
+
 {{< marginnote >}}With $m = 4$ tilings of unit width: first, the tiles shared by $s = 1/8$ and $s + \Delta$ for $\Delta = 0, \frac{1}{4}, \dots, \frac{5}{4}$; second, the exact average over $s \in [0, 1]$ for $\Delta = 0, 0.1, 0.3, 0.5, 0.9, 1.2$, which is $4(1 - \Delta)^+$.{{< /marginnote >}}
 
 ```js
-const shared = await wl`Function[{s, d, m}, Sum[Boole[Floor[s + k/m] == Floor[s + d + k/m]], {k, 0, m - 1}]]`
 await show`{Table[${shared}[1/8, d, 4], {d, 0, 5/4, 1/4}], Table[Integrate[${shared}[s, d, 4], {s, 0, 1}], {d, {0, 1/10, 3/10, 1/2, 9/10, 6/5}}]}`
 ```
 
@@ -491,8 +662,7 @@ which needs only matrix–vector products. Proof: multiply the right-hand side b
 {{< marginnote >}}The difference between the two sides of the Sherman–Morrison formula, for symbolic $\mathbf{B}$, $\mathbf{u}$, $\mathbf{v}$.{{< /marginnote >}}
 
 ```js
-await show`Simplify[With[{B = {{Subscript[b, 11], Subscript[b, 12]}, {Subscript[b, 21], Subscript[b, 22]}}, u = {Subscript[u, 1], Subscript[u, 2]}, v = {Subscript[v, 1], Subscript[v, 2]}},
-  Inverse[B + Outer[Times, u, v]] - (Inverse[B] - Inverse[B] . Outer[Times, u, v] . Inverse[B]/(1 + v . Inverse[B] . u))]]`
+await show`Simplify[With[{B = {{Subscript[b, 11], Subscript[b, 12]}, {Subscript[b, 21], Subscript[b, 22]}}, u = {Subscript[u, 1], Subscript[u, 2]}, v = {Subscript[v, 1], Subscript[v, 2]}}, Inverse[B + Outer[Times, u, v]] - (Inverse[B] - Inverse[B] . Outer[Times, u, v] . Inverse[B]/(1 + v . Inverse[B] . u))]]`
 ```
 
 $$
@@ -517,15 +687,70 @@ $$
 
 The recursion is exact, not an approximation of {{< eqref "eq:vfa-lstd" >}}. We run it on a short trajectory of the three-state chain, with exact rationals, and compare it with the direct solution:
 
-{{< marginnote >}}Fold the Sherman–Morrison step of {{< xref "alg:vfa-lstd" "full" >}} over eight transitions with $\gamma = \frac{9}{10}$, $\varepsilon = \frac{1}{100}$; the output is $\mathbf{w}_8$ and its difference from $\widehat{\mathbf{A}}_8^{-1}\widehat{\mathbf{b}}_8$.{{< /marginnote >}}
+{{< marginnote >}}A trajectory $S_0, \dots, S_8$ of the chain: eight transitions, one of them rewarded (from state 3).{{< /marginnote >}}
 
 ```js
-const traj = await wl`{1, 2, 3, 1, 1, 2, 1, 2, 3}`
-await show`With[{g = 9/10, eps = 1/100, xs = ${X}[[${traj}]], rs = ${rpi}[[Most[${traj}]]]},
-  With[{fold = Fold[Function[{acc, k}, With[{Ai = acc[[1]], x = xs[[k]], v = Transpose[acc[[1]]] . (xs[[k]] - g xs[[k + 1]])},
-      {Ai - Outer[Times, Ai . x, v]/(1 + v . x), acc[[2]] + rs[[k]] x}]], {IdentityMatrix[2]/eps, {0, 0}}, Range[8]],
-    direct = Inverse[eps IdentityMatrix[2] + Sum[Outer[Times, xs[[k]], xs[[k]] - g xs[[k + 1]]], {k, 8}]] . Sum[rs[[k]] xs[[k]], {k, 8}]},
-   {fold[[1]] . fold[[2]], fold[[1]] . fold[[2]] - direct}]]`
+const traj = await show`{1, 2, 3, 1, 1, 2, 1, 2, 3}`
+```
+
+$$
+(S_0, \dots, S_8) = \{1,2,3,1,1,2,1,2,3\}
+$$
+
+{{< marginnote >}}Step 3 of {{< xref "alg:vfa-lstd" "full" >}}: the Sherman–Morrison update of $\mathrm{Ai} = \widehat{\mathbf{A}^{-1}}$ for a transition with features $\mathbf{x}$, given $\mathbf{v}$ of step 2.{{< /marginnote >}}
+
+```js
+const smUpdate = await show`Function[{Ai, x, v}, Ai - KroneckerProduct[Ai . x, v]/(1 + v . x)]`
+```
+
+$$
+\operatorname{SM} = \{\text{Ai},x,v\}\mapsto \text{Ai}-\frac{\text{KroneckerProduct}[\text{Ai}.x,v]}{1+v.x}
+$$
+
+{{< marginnote >}}Steps 2 to 4 folded over the eight transitions, with $\gamma = \frac{9}{10}$ and $\varepsilon = \frac{1}{100}$: the pair $(\widehat{\mathbf{A}^{-1}}, \widehat{\mathbf{b}})$ at the end.{{< /marginnote >}}
+
+```js
+const lstdFold = await show`Fold[Function[{acc, k}, With[{x = ${X}[[${traj}[[k]]]], y = ${X}[[${traj}[[k + 1]]]]}, {${smUpdate}[acc[[1]], x, Transpose[acc[[1]]] . (x - 9/10 y)], acc[[2]] + ${rpi}[[${traj}[[k]], 1]] x}]], {100 IdentityMatrix[2], {0, 0}}, Range[8]]`
+```
+
+$$
+\bigl(\widehat{\mathbf{A}^{-1}}, \widehat{\mathbf{b}}\bigr)_8 = \left\{\left(
+\begin{array}{cc}
+ \frac{22100}{73471} & \frac{15000}{73471} \\
+ -\frac{12000}{73471} & \frac{25100}{73471} \\
+\end{array}
+\right),\{0,1\}\right\}
+$$
+
+{{< marginnote >}}The same $\widehat{\mathbf{A}}_8$ summed directly, with $\varepsilon\mathbf{I}$ added.{{< /marginnote >}}
+
+```js
+const lstdA = await show`IdentityMatrix[2]/100 + Sum[Outer[Times, ${X}[[${traj}[[k]]]], ${X}[[${traj}[[k]]]] - 9/10 ${X}[[${traj}[[k + 1]]]]], {k, 8}]`
+```
+
+$$
+\widehat{\mathbf{A}}_8 = \left(
+\begin{array}{cc}
+ \frac{251}{100} & -\frac{3}{2} \\
+ \frac{6}{5} & \frac{221}{100} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}And $\widehat{\mathbf{b}}_8$, the features of the rewarded state.{{< /marginnote >}}
+
+```js
+const lstdB = await show`Sum[${rpi}[[${traj}[[k]], 1]] ${X}[[${traj}[[k]]]], {k, 8}]`
+```
+
+$$
+\widehat{\mathbf{b}}_8 = \{0,1\}
+$$
+
+{{< marginnote >}}$\mathbf{w}_8$ from the recursion, and its difference from $\widehat{\mathbf{A}}_8^{-1}\widehat{\mathbf{b}}_8$.{{< /marginnote >}}
+
+```js
+await show`{${lstdFold}[[1]] . ${lstdFold}[[2]], ${lstdFold}[[1]] . ${lstdFold}[[2]] - Inverse[${lstdA}] . ${lstdB}}`
 ```
 
 $$
@@ -610,7 +835,13 @@ await show`Simplify[Inverse[${Dmu} . (IdentityMatrix[3] - \[Gamma] ${P})] . (${D
 ```
 
 $$
-\bigl(\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\bigr)^{-1}\mathbf{D}\mathbf{r}_\pi - \mathbf{v}_\pi = \{0,0,0\}
+\bigl(\mathbf{D}(\mathbf{I} - \gamma\mathbf{P})\bigr)^{-1}\mathbf{D}\mathbf{r}_\pi - \mathbf{v}_\pi = \left(
+\begin{array}{c}
+ 0 \\
+ 0 \\
+ 0 \\
+\end{array}
+\right)
 $$
 
 {{< /details >}}
@@ -630,12 +861,37 @@ Episodes of a four-state chain start in the leftmost state and move one state ri
 {{< details summary="Solution" >}}
 Each state is visited once per episode, so the expected update is the sum over states of $M\,(U - \hat v)\nabla\hat v$, and the limit is where it vanishes. *Monte Carlo, no emphasis:* $w_1$ averages the returns $4$ and $3$, $w_2$ averages $2$ and $1$: $\mathbf{w} = (3.5, 1.5)$. *Monte Carlo with emphasis:* $M_t = I_t$, only the first state updates, $w_1 = 4$. *Two-step TD, no emphasis:* states 1 and 2 have targets $2 + \hat v(S_{t+2}) = 2 + w_2$; state 3 has target $2$ and state 4 target $1$. *With emphasis:* $M_0 = 1$, $M_1 = 0$, $M_2 = I_2 + M_0 = 1$, $M_3 = I_3 + M_1 = 0$: state 3 is emphasized because state 1 bootstraps from it.
 
+{{< marginnote >}}The features of the four states: $w_1$ for the first two, $w_2$ for the last two.{{< /marginnote >}}
+
+```js
+const emFeat = await show`{{1, 0}, {1, 0}, {0, 1}, {0, 1}}`
+```
+
+$$
+\mathbf{X} = \left(
+\begin{array}{cc}
+ 1 & 0 \\
+ 1 & 0 \\
+ 0 & 1 \\
+ 0 & 1 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The two-step targets of the four states: two rewards plus $\hat v(S_{t+2}) = w_2$ for the first two, the remaining rewards for the last two.{{< /marginnote >}}
+
+```js
+const emTargets = await show`{2 + Subscript[w, 2], 2 + Subscript[w, 2], 2, 1}`
+```
+
+$$
+(U_1, U_2, U_3, U_4) = \left\{2+w_2,2+w_2,2,1\right\}
+$$
+
 {{< marginnote >}}Zero of the expected two-step update, without and with emphasis $M = (1, 0, 1, 0)$.{{< /marginnote >}}
 
 ```js
-await show`With[{feat = {{1, 0}, {1, 0}, {0, 1}, {0, 1}}, w = {Subscript[w, 1], Subscript[w, 2]}},
-  With[{targets = {2 + w[[2]], 2 + w[[2]], 2, 1}},
-   Table[Solve[Thread[Sum[em[[s]] (targets[[s]] - feat[[s]] . w) feat[[s]], {s, 4}] == 0], w], {em, {{1, 1, 1, 1}, {1, 0, 1, 0}}}]]]`
+await show`Table[Solve[Thread[Sum[em[[s]] (${emTargets}[[s]] - ${emFeat}[[s]] . {Subscript[w, 1], Subscript[w, 2]}) ${emFeat}[[s]], {s, 4}] == 0], {Subscript[w, 1], Subscript[w, 2]}], {em, {{1, 1, 1, 1}, {1, 0, 1, 0}}}]`
 ```
 
 $$

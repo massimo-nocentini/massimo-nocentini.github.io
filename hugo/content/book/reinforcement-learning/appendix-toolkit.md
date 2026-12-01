@@ -31,11 +31,34 @@ $$
 
 The **Markov property** says that the last conditional expectation depends on $s'$ only, and equals $v_\pi(s')$; this gives {{< eqref "eq:mdp-bellman-v" >}}. The same two steps, total expectation and the Markov property, produce every Bellman equation in the book, the policy gradient theorem ({{< xref "thm:pg-theorem" "full" >}}) included. A second use, in Monte Carlo and TD methods, is that $\mathbb{E}[X \mid Y]$ is the best predictor of $X$ from $Y$ in mean square: $\mathbb{E}[(X - f(Y))^2] = \mathbb{E}[(X - \mathbb{E}[X \mid Y])^2] + \mathbb{E}[(\mathbb{E}[X \mid Y] - f(Y))^2]$ (expand and apply the lemma to the cross term), which is why averaging sampled returns estimates values.
 
-{{< marginnote >}}A symbolic joint distribution $p_{y,x}$ of $(Y, X)$ on $\{1,2\}^2$ with values $x_1, x_2$: $\sum_y \Pr\{Y = y\}\,\mathbb{E}[X \mid Y = y] - \mathbb{E}[X]$.{{< /marginnote >}}
+{{< marginnote >}}A symbolic joint distribution $p_{y,x}$ of $(Y, X)$ on $\{1,2\}^2$: row $y$, column $j$ holds $\Pr\{Y = y, X = x_j\}$.{{< /marginnote >}}
 
 ```js
-const towJoint = await wl`{{Subscript[p, 1, 1], Subscript[p, 1, 2]}, {Subscript[p, 2, 1], Subscript[p, 2, 2]}}`
-const towX = await wl`{Subscript[x, 1], Subscript[x, 2]}`
+const towJoint = await show`{{Subscript[p, 1, 1], Subscript[p, 1, 2]}, {Subscript[p, 2, 1], Subscript[p, 2, 2]}}`
+```
+
+$$
+(p_{y,x}) = \left(
+\begin{array}{cc}
+ p_{1,1} & p_{1,2} \\
+ p_{2,1} & p_{2,2} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}The two values of $X$.{{< /marginnote >}}
+
+```js
+const towX = await show`{Subscript[x, 1], Subscript[x, 2]}`
+```
+
+$$
+\mathbf{x} = \left\{x_1,x_2\right\}
+$$
+
+{{< marginnote >}}$\sum_y \Pr\{Y = y\}\,\mathbb{E}[X \mid Y = y] - \mathbb{E}[X]$, with $\Pr\{Y = y\}$ the row sum and $\mathbb{E}[X \mid Y = y]$ the row average.{{< /marginnote >}}
+
+```js
 await show`Simplify[Sum[Total[${towJoint}[[y]]] (${towJoint}[[y]] . ${towX})/Total[${towJoint}[[y]]], {y, 2}] - Total[${towJoint} . ${towX}]]`
 ```
 
@@ -85,14 +108,55 @@ $T_\pi\mathbf{v} - T_\pi\mathbf{u} = \gamma\mathbf{P}_\pi(\mathbf{v} - \mathbf{u
 
 The first check iterates $T_\pi$ symbolically on a two-state chain from an arbitrary start $\mathbf{u}$ and confirms that the error after $k$ steps is exactly $(\gamma\mathbf{P})^k(\mathbf{u} - \mathbf{v}_\pi)$, whence the rate $\gamma^k$. The second proves the inequality used for $T_*$ by quantifier elimination over the reals.
 
-{{< marginnote >}}Three applications of $T_\pi\mathbf{v} = \mathbf{r} + \gamma\mathbf{P}\mathbf{v}$ from $\mathbf{u}$, minus $\mathbf{v}_\pi + (\gamma\mathbf{P})^3(\mathbf{u} - \mathbf{v}_\pi)$ with $\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$.{{< /marginnote >}}
+{{< marginnote >}}The transition matrix of a two-state chain under $\pi$,{{< /marginnote >}}
 
 ```js
-const bnP = await wl`{{p, 1 - p}, {1 - q, q}}`
-const bnR = await wl`{Subscript[r, 1], Subscript[r, 2]}`
-const bnT = await wl`Function[v, ${bnR} + \[Gamma] ${bnP} . v]`
-const bnV = await wl`Inverse[IdentityMatrix[2] - \[Gamma] ${bnP}] . ${bnR}`
-await show`Simplify[Nest[${bnT}, {Subscript[u, 1], Subscript[u, 2]}, 3] - ${bnV} - MatrixPower[\[Gamma] ${bnP}, 3] . ({Subscript[u, 1], Subscript[u, 2]} - ${bnV})]`
+const bnP = await show`{{p, 1 - p}, {1 - q, q}}`
+```
+
+$$
+\mathbf{P} = \left(
+\begin{array}{cc}
+ p & 1-p \\
+ 1-q & q \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}its expected rewards,{{< /marginnote >}}
+
+```js
+const bnR = await show`{Subscript[r, 1], Subscript[r, 2]}`
+```
+
+$$
+\mathbf{r} = \left\{r_1,r_2\right\}
+$$
+
+{{< marginnote >}}and the Bellman operator $T_\pi\mathbf{v} = \mathbf{r} + \gamma\mathbf{P}\mathbf{v}$.{{< /marginnote >}}
+
+```js
+const bnT = await show`Function[{v, r, P}, r + \[Gamma] P . v]`
+```
+
+$$
+T_\pi = \{v,r,P\}\mapsto r+\gamma  P.v
+$$
+
+{{< marginnote >}}Its fixed point $\mathbf{v}_\pi = (\mathbf{I} - \gamma\mathbf{P})^{-1}\mathbf{r}$.{{< /marginnote >}}
+
+```js
+const bnV = await show`Simplify[Inverse[IdentityMatrix[2] - \[Gamma] ${bnP}] . ${bnR}]`
+```
+
+$$
+\mathbf{v}_\pi = \left\{\frac{(1-q \gamma ) r_1-(-1+p) \gamma  r_2}{(-1+\gamma ) (-1+(-1+p+q) \gamma )},\frac{(\gamma -q \gamma ) r_1+(1-p \gamma ) r_2}{(-1+\gamma ) (-1+(-1+p+q) \gamma )}\right\}
+$$
+
+{{< marginnote >}}Three applications of $T_\pi$ from $\mathbf{u}$, minus $\mathbf{v}_\pi + (\gamma\mathbf{P})^3(\mathbf{u} - \mathbf{v}_\pi)$.{{< /marginnote >}}
+
+```js
+await show`Simplify[Nest[${bnT}[#, ${bnR}, ${bnP}] &, {Subscript[u, 1], Subscript[u, 2]}, 3] - ${bnV} - MatrixPower[\[Gamma] ${bnP}, 3] . ({Subscript[u, 1], Subscript[u, 2]} - ${bnV})]`
 ```
 
 $$
@@ -126,10 +190,24 @@ Let $\mathbf{P}$ be the transition matrix of an irreducible chain on a finite se
 
 We do not reprove it; see Levin and Peres for a complete treatment.{{< cite "levin2017" >}} Part (i) is linear algebra (Perron–Frobenius: $1$ is a simple eigenvalue of $\mathbf{P}$ with a positive left eigenvector). Part (ii) is the strong law of large numbers applied to the independent excursions between visits to a fixed state, with $\mu(s) = 1/\mathbb{E}[\text{return time to } s]$. Part (iii) is where aperiodicity enters: the chain $\begin{pmatrix}0 & 1\\ 1 & 0\end{pmatrix}$ has $\boldsymbol{\mu} = (\frac{1}{2}, \frac{1}{2})$ and satisfies (ii), but its distribution oscillates forever. Part (ii) is what the book needs for the average-reward setting ({{< xref "sec:ctl-average-reward" "full" >}}): it guarantees that $r(\pi)$ does not depend on the start state, and that time averages of rewards along one trajectory estimate it. A useful shortcut for computing $\boldsymbol{\mu}$ is balance across a cut: in stationarity the probability flow from a set $B$ to its complement equals the flow back. For two states with $\Pr\{1 \to 2\} = a$ and $\Pr\{2 \to 1\} = b$ this gives $\mu(1)\,a = \mu(2)\,b$.
 
-{{< marginnote >}}The normalized left eigenvector for eigenvalue $1$ of a two-state chain.{{< /marginnote >}}
+{{< marginnote >}}A two-state chain with $\Pr\{1 \to 2\} = a$ and $\Pr\{2 \to 1\} = b$.{{< /marginnote >}}
 
 ```js
-const mkP = await wl`{{1 - a, a}, {b, 1 - b}}`
+const mkP = await show`{{1 - a, a}, {b, 1 - b}}`
+```
+
+$$
+\mathbf{P} = \left(
+\begin{array}{cc}
+ 1-a & a \\
+ b & 1-b \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Its normalized left eigenvector for eigenvalue $1$.{{< /marginnote >}}
+
+```js
 await show`Simplify[With[{m = First[NullSpace[Transpose[${mkP}] - IdentityMatrix[2]]]}, m/Total[m]]]`
 ```
 
@@ -172,10 +250,27 @@ $$
 
 The random walk of {{< xref "ch:td" "full" >}} (five non-terminal states, start in the center, left or right with probability $\frac{1}{2}$) is a clean example of {{< eqref "eq:toolkit-visits" >}}.
 
-{{< marginnote >}}Expected visits $\mathbf{e}_3^\top(\mathbf{I} - \mathbf{Q})^{-1}$ for the symmetric five-state random walk started in the center.{{< /marginnote >}}
+{{< marginnote >}}The transitions among the five non-terminal states; the end rows lose probability $\frac12$ to termination.{{< /marginnote >}}
 
 ```js
-const rwQ = await wl`Normal[SparseArray[{Band[{1, 2}] -> 1/2, Band[{2, 1}] -> 1/2}, {5, 5}]]`
+const rwQ = await show`Normal[SparseArray[{Band[{1, 2}] -> 1/2, Band[{2, 1}] -> 1/2}, {5, 5}]]`
+```
+
+$$
+\mathbf{Q} = \left(
+\begin{array}{ccccc}
+ 0 & \frac{1}{2} & 0 & 0 & 0 \\
+ \frac{1}{2} & 0 & \frac{1}{2} & 0 & 0 \\
+ 0 & \frac{1}{2} & 0 & \frac{1}{2} & 0 \\
+ 0 & 0 & \frac{1}{2} & 0 & \frac{1}{2} \\
+ 0 & 0 & 0 & \frac{1}{2} & 0 \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}Expected visits $\mathbf{e}_3^\top(\mathbf{I} - \mathbf{Q})^{-1}$ for the walk started in the center.{{< /marginnote >}}
+
+```js
 const rwEta = await show`UnitVector[5, 3] . Inverse[IdentityMatrix[5] - ${rwQ}]`
 ```
 
@@ -269,12 +364,39 @@ $$
 
 The estimator is unbiased, but the second moment $\mathbb{E}_\pi[\rho f^2]$ involves $\rho = \pi/b$ and is large, possibly infinite, when $b$ puts little mass where $\pi$ puts much. For trajectories, the probability of $A_t, S_{t+1}, \dots, S_T$ under a policy is a product of policy and dynamics factors; the dynamics factors are the same under $\pi$ and $b$ and cancel, leaving the ratio $\rho_{t:T-1} = \prod_k \pi(A_k \mid S_k)/b(A_k \mid S_k)$ of {{< eqref "eq:mc-is-ratio" >}}, computable without a model. Its variance grows exponentially with the horizon in general, which is the motivation for weighted importance sampling (biased, consistent, of bounded variance) and for the per-decision and control-variate methods of {{< xref "ch:offpolicy-approx" "full" >}}.
 
-{{< marginnote >}}Two outcomes: $\mathbb{E}_b[\rho f] - \mathbb{E}_\pi[f]$, $\mathbb{E}_b[\rho]$, and $\mathbb{E}_b[(\rho f)^2] - \mathbb{E}_\pi[f^2]$, the excess second moment, with target $(\pi, 1-\pi)$ and behavior $(\beta, 1-\beta)$.{{< /marginnote >}}
+{{< marginnote >}}Two outcomes: the target distribution,{{< /marginnote >}}
 
 ```js
-const isPi = await wl`{\[Pi], 1 - \[Pi]}`
-const isB = await wl`{\[Beta], 1 - \[Beta]}`
-const isF = await wl`{Subscript[f, 1], Subscript[f, 2]}`
+const isPi = await show`{\[Pi], 1 - \[Pi]}`
+```
+
+$$
+\boldsymbol\pi = \{\pi ,1-\pi \}
+$$
+
+{{< marginnote >}}the behavior distribution,{{< /marginnote >}}
+
+```js
+const isB = await show`{\[Beta], 1 - \[Beta]}`
+```
+
+$$
+\mathbf{b} = \{\beta ,1-\beta \}
+$$
+
+{{< marginnote >}}and the values of $f$.{{< /marginnote >}}
+
+```js
+const isF = await show`{Subscript[f, 1], Subscript[f, 2]}`
+```
+
+$$
+\mathbf{f} = \left\{f_1,f_2\right\}
+$$
+
+{{< marginnote >}}$\mathbb{E}_b[\rho f] - \mathbb{E}_\pi[f]$, $\mathbb{E}_b[\rho]$, and $\mathbb{E}_b[(\rho f)^2] - \mathbb{E}_\pi[f^2]$, the excess second moment.{{< /marginnote >}}
+
+```js
 await show`Simplify[{${isB} . (${isPi}/${isB} ${isF}) - ${isPi} . ${isF}, ${isB} . (${isPi}/${isB}), ${isB} . (${isPi}/${isB} ${isF})^2 - ${isPi} . ${isF}^2}]`
 ```
 
@@ -336,12 +458,44 @@ For the determinant, $\det(\mathbf{A} + \mathbf{u}\mathbf{v}^\top) = \det\mathbf
 
 A rank-one change to a matrix costs a rank-one change to its inverse: $O(d^2)$ operations instead of $O(d^3)$. Least-squares TD ({{< xref "ch:vfa" "full" >}}) accumulates $\widehat{\mathbf{A}}_t = \widehat{\mathbf{A}}_{t-1} + \mathbf{x}_t(\mathbf{x}_t - \gamma\mathbf{x}_{t+1})^\top$, a rank-one update with $\mathbf{u} = \mathbf{x}_t$ and $\mathbf{v} = \mathbf{x}_t - \gamma\mathbf{x}_{t+1}$, so its inverse can be maintained incrementally; the same device gives recursive least squares.
 
-{{< marginnote >}}Both identities of the lemma for a generic $2 \times 2$ matrix and symbolic vectors: the differences simplify to zero.{{< /marginnote >}}
+{{< marginnote >}}A generic $2 \times 2$ matrix,{{< /marginnote >}}
 
 ```js
-const smA = await wl`{{Subscript[a, 1, 1], Subscript[a, 1, 2]}, {Subscript[a, 2, 1], Subscript[a, 2, 2]}}`
-const smU = await wl`{Subscript[u, 1], Subscript[u, 2]}`
-const smV = await wl`{Subscript[v, 1], Subscript[v, 2]}`
+const smA = await show`{{Subscript[a, 1, 1], Subscript[a, 1, 2]}, {Subscript[a, 2, 1], Subscript[a, 2, 2]}}`
+```
+
+$$
+\mathbf{A} = \left(
+\begin{array}{cc}
+ a_{1,1} & a_{1,2} \\
+ a_{2,1} & a_{2,2} \\
+\end{array}
+\right)
+$$
+
+{{< marginnote >}}a symbolic vector $\mathbf{u}$,{{< /marginnote >}}
+
+```js
+const smU = await show`{Subscript[u, 1], Subscript[u, 2]}`
+```
+
+$$
+\mathbf{u} = \left\{u_1,u_2\right\}
+$$
+
+{{< marginnote >}}and another, $\mathbf{v}$.{{< /marginnote >}}
+
+```js
+const smV = await show`{Subscript[v, 1], Subscript[v, 2]}`
+```
+
+$$
+\mathbf{v} = \left\{v_1,v_2\right\}
+$$
+
+{{< marginnote >}}Both identities of the lemma: the differences simplify to zero.{{< /marginnote >}}
+
+```js
 await show`Simplify[{Inverse[${smA} + Outer[Times, ${smU}, ${smV}]] - (Inverse[${smA}] - Inverse[${smA}] . Outer[Times, ${smU}, ${smV}] . Inverse[${smA}]/(1 + ${smV} . Inverse[${smA}] . ${smU})), Det[${smA} + Outer[Times, ${smU}, ${smV}]] - Det[${smA}] (1 + ${smV} . Inverse[${smA}] . ${smU})}]`
 ```
 
