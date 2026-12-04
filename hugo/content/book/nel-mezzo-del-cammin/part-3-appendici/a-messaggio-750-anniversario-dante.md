@@ -1,0 +1,33 @@
+---
+title: "Messaggio per il 750° anniversario della nascita di Dante"
+weight: 10
+matter: "appendix"
+label: "app:dante750"
+---
+
+*Messaggio del Santo Padre Francesco al Presidente del Pontificio Consiglio della Cultura in occasione della celebrazione del 750° anniversario della nascita di Dante Alighieri*\
+Vaticano — 4 maggio 2015
+
+*Al Venerato Fratello*\
+*Cardinale Gianfranco Ravasi*\
+*Presidente del* [*Pontificio Consiglio della Cultura*](http://www.vatican.va/roman_curia/pontifical_councils/cultr/index_it.htm)
+
+In occasione della solenne celebrazione del 750° anniversario della nascita del sommo poeta Dante Alighieri, che si tiene presso il Senato della Repubblica Italiana, desidero rivolgere a Lei e a quanti saranno partecipi della commemorazione dantesca il mio cordiale e amichevole saluto. In particolare lo porgo al Presidente della Repubblica Italiana, Sergio Mattarella, al Presidente del Senato, Pietro Grasso, a cui vanno le mie vive congratulazioni per questa significativa iniziativa, al Ministro Dario Franceschini; e lo estendo a tutte le Autorità presenti, ai Parlamentari, alla Società Dante Alighieri, agli studiosi di Dante, agli artisti e a quanti con la loro presenza vogliono onorare una delle figure più illustri non solo del popolo italiano ma dell’umanità intera.
+
+Con questo messaggio vorrei unirmi anch’io al coro di quanti considerano Dante Alighieri un artista di altissimo valore universale, che ha ancora tanto da dire e da donare, attraverso le sue opere immortali, a quanti sono desiderosi di percorrere la via della vera conoscenza, dell’autentica scoperta di sé, del mondo, del senso profondo e trascendente dell’esistenza.
+
+Molti miei Predecessori hanno voluto solennizzare le ricorrenze dantesche con documenti di grande importanza, in cui la figura di Dante Alighieri veniva riproposta proprio per la sua attualità e per la sua grandezza non solo artistica ma anche teologica e culturale.
+
+[Benedetto XV](http://w2.vatican.va/content/benedict-xv/it.html) dedicò al Sommo Poeta, in occasione del VI Centenario della morte, l’Enciclica [*In praeclara summorum*](http://w2.vatican.va/content/benedict-xv/it/encyclicals/documents/hf_ben-xv_enc_30041921_in-praeclara-summorum.html), datata 30 aprile 1921. Con essa il Papa intendeva affermare ed evidenziare «*l’intima unione di Dante con la Cattedra di Pietro*». Ammirando «*la prodigiosa vastità ed acutezza del suo ingegno*», il Pontefice invitava a «*riconoscere che ben poderoso slancio d’ispirazione egli trasse dalla fede divina*» e a considerare l’importanza di una corretta e non riduttiva lettura dell’opera di Dante soprattutto nella formazione scolastica ed universitaria.
+
+Il beato [Paolo VI](http://w2.vatican.va/content/paul-vi/it.html), poi, ebbe particolarmente a cuore la figura e l’opera di Dante, a cui dedicò, a conclusione del Concilio Ecumenico Vaticano II, esattamente cinquant’anni fa, la bellissima Lettera Apostolica [*Altissimi cantus*](http://w2.vatican.va/content/paul-vi/la/motu_proprio/documents/hf_p-vi_motu-proprio_19651207_altissimi-cantum.html), in cui indicava, con grande sensibilità e profondità, le linee fondamentali e sempre vive dell’opera dantesca. [Paolo VI](http://w2.vatican.va/content/paul-vi/it.html) con forza e intensità affermava che «*nostro è Dante! Nostro, vogliamo dire, della fede cattolica*» (n. 9). Quanto al fine dell’opera dantesca, [Paolo VI](http://w2.vatican.va/content/paul-vi/it.html) affermava chiaramente: «*Il fine della* Commedia *è primariamente pratico e trasformante. Non si propone solo di essere poeticamente bella e moralmente buona, ma in alto grado di cambiare radicalmente l’uomo e di portarlo dal disordine alla saggezza, dal peccato alla santità, dalla miseria alla felicità, dalla contemplazione terrificante dell’inferno a quella beatificante del paradiso*» (n. 17). Citava, poi, il significativo passo della lettera del Poeta a Can Grande della Scala: «*Il fine del tutto e della parte è togliere dallo stato di miseria i viventi in questa vita e condurli allo stato di felicità*» (n. 17).
+
+Anche san [Giovanni Paolo II](http://w2.vatican.va/content/john-paul-ii/it.html) e [Benedetto XVI](http://w2.vatican.va/content/benedict-xvi/it.html) si sono spesso riferiti alle opere del Sommo Poeta e lo hanno più volte citato. E nella mia prima Enciclica, [*Lumen fidei*](https://w2.vatican.va/content/francesco/it/encyclicals/documents/papa-francesco_20130629_enciclica-lumen-fidei.html), ho scelto anch’io di attingere a quell’immenso patrimonio di immagini, di simboli, di valori costituito dall’opera dantesca. Per descrivere la luce della fede, luce da riscoprire e recuperare affinché illumini tutta l’esistenza umana, mi sono basato proprio sulle suggestive parole del Poeta, che la rappresenta come «*favilla, / che si dilata in fiamma poi vivace / e come stella in cielo in me scintilla*» (n. 4; cfr. *Par.* XXIV, 145–147).
+
+Alla vigilia del Giubileo Straordinario della Misericordia, che si aprirà l’8 dicembre prossimo, a cinquant’anni dalla conclusione del Concilio Vaticano II, auspico vivamente che le celebrazioni del 750° anniversario della nascita di Dante, come quelle in preparazione al VII centenario della sua morte nel 2021, possano far sì che la figura dell’Alighieri e la sua opera siano nuovamente comprese e valorizzate, anche per accompagnarci nel nostro percorso personale e comunitario. La *Commedia* può essere letta, infatti, come un grande itinerario, anzi come un vero pellegrinaggio, sia personale e interiore, sia comunitario, ecclesiale, sociale e storico. Essa rappresenta il paradigma di ogni autentico viaggio in cui l’umanità è chiamata a lasciare quella che Dante definisce «*l’aiuola che ci fa tanto feroci*» (*Par.* XXII, 151) per giungere a una nuova condizione, segnata dall’armonia, dalla pace, dalla felicità. È questo l’orizzonte di ogni autentico umanesimo.
+
+Dante è, dunque, profeta di speranza, annunciatore della possibilità del riscatto, della liberazione, del cambiamento profondo di ogni uomo e donna, di tutta l’umanità. Egli ci invita ancora una volta a ritrovare il senso perduto o offuscato del nostro percorso umano e a sperare di rivedere l’orizzonte luminoso in cui brilla in pienezza la dignità della persona umana. Onorando Dante Alighieri, come già ci invitava a fare [Paolo VI](http://w2.vatican.va/content/paul-vi/it.html), noi potremo arricchirci della sua esperienza per attraversare le tante selve oscure ancora disseminate nella nostra terra e compiere felicemente il nostro pellegrinaggio nella storia, per giungere alla méta sognata e desiderata da ogni uomo: «*l’amor che move il sole e l’altre stelle*» (*Par.* XXXIII, 145).
+
+*Dal Vaticano, 4 maggio 2015*
+
+***Francesco***
