@@ -1,18 +1,21 @@
 ---
 # Ported from Ora et Labora: opens with Paul Gilbert's introduction (Silenzio di
-# Dio e gioia dell'uomo, Analecta Gregoriana 257, 1990), followed by Stefano
-# Oliva's introduction (DISF.org, 2022) and the full Italian translation of
-# Anselm's Proslogion by Sofia Vanni Rovighi (Laterza, Bari 1969). All 7+19
-# scholarly notes and all scriptural citations are Tufte sidenotes linked to
-# the site's Bibbia di Gerusalemme (mapping Vulgate Psalm numbers to CEI/Hebrew).
+# Dio e gioia dell'uomo, 1990) and Stefano Oliva's introduction (DISF.org, 2022),
+# followed by the full Italian Proslogion (trad. Sofia Vanni Rovighi, Laterza 1969),
+# Benedicta Ward's essay on the spirituality of the Orazioni e Meditazioni (Jaca
+# Book 1997), and three prayers: Orazione a san Benedetto (Or. XV), Orazione a Dio
+# (Or. I), and Orazione a Cristo (Or. II). All scholarly footnotes, Regula Benedicti
+# references, and scriptural citations are Tufte sidenotes/marginnotes, with every
+# Bible reference linked to the site's Bibbia di Gerusalemme (mapping Vulgate Psalm
+# numbers to Hebrew/CEI numbering).
 title: "Proslogion"
-subtitle: "La fede che cerca l’intelligenza"
+subtitle: "La fede che cerca l’intelligenza · con le Orazioni"
 author: "sant’Anselmo d’Aosta"
 date: 1078-01-01
-dateText: "1077–1078 · introduzioni di Paul Gilbert e Stefano Oliva · traduzione di Sofia Vanni Rovighi"
-description: "Il Proslogion di sant’Anselmo d’Aosta (1077–1078) nella traduzione italiana con note di Sofia Vanni Rovighi, preceduto dalle introduzioni di Paul Gilbert, S.J. (Silenzio di Dio e gioia dell’uomo) e di Stefano Oliva (DISF)."
-keywords: ["Anselmo d’Aosta", "Proslogion", "Monologion", "Fides quaerens intellectum", "argomento ontologico", "esistenza di Dio", "stolto", "Gaunilone", "teologia medievale", "filosofia medievale", "luce inaccessibile", "onnipotenza", "misericordia", "giustizia", "eternità", "semplicità divina", "Trinità", "beatitudine", "gaudio pieno", "Paul Gilbert", "Stefano Oliva", "Sofia Vanni Rovighi"]
-bible_refs: ["Es 3", "Sal 13", "Sal 14", "Sal 17", "Sal 25", "Sal 27", "Sal 36", "Sal 37", "Sal 38", "Sal 43", "Sal 51", "Sal 53", "Sal 78", "Sal 116", "Sal 122", "Sal 145", "Is 7", "Is 9", "Ger 14", "Mt 6", "Mt 13", "Mt 22", "Mt 25", "Lc 10", "Gv 16", "At 17", "Rm 1", "Rm 5", "Rm 8", "1Cor 2", "1Cor 15", "1Tm 6"]
+dateText: "1077–1085 · introduzioni di P. Gilbert, S. Oliva e B. Ward · traduzioni di S. Vanni Rovighi, I. Biffi, C. Marabelli e C. Leonardi"
+description: "Il Proslogion di sant’Anselmo d’Aosta (trad. Sofia Vanni Rovighi) preceduto dalle introduzioni di Paul Gilbert, S.J. e Stefano Oliva, e seguito dallo studio di Benedicta Ward sulle Orazioni e Meditazioni e dalle Orazioni a san Benedetto (XV), a Dio (I) e a Cristo (II)."
+keywords: ["Anselmo d’Aosta", "Proslogion", "Monologion", "Orazioni e Meditazioni", "Fides quaerens intellectum", "argomento ontologico", "esistenza di Dio", "stolto", "Gaunilone", "teologia medievale", "filosofia medievale", "luce inaccessibile", "onnipotenza", "misericordia", "giustizia", "eternità", "semplicità divina", "Trinità", "beatitudine", "gaudio pieno", "san Benedetto", "Regola di san Benedetto", "compunzione", "preghiera cristiana", "Paul Gilbert", "Stefano Oliva", "Sofia Vanni Rovighi", "Benedicta Ward"]
+bible_refs: ["Es 3", "Sal 5", "Sal 10", "Sal 13", "Sal 14", "Sal 17", "Sal 25", "Sal 27", "Sal 35", "Sal 36", "Sal 37", "Sal 38", "Sal 39", "Sal 42", "Sal 43", "Sal 51", "Sal 53", "Sal 63", "Sal 69", "Sal 73", "Sal 77", "Sal 78", "Sal 80", "Sal 116", "Sal 119", "Sal 122", "Sal 143", "Sal 145", "Ct 2", "Is 7", "Is 9", "Ger 14", "Lam 5", "Ez 11", "Ez 36", "Dn 13", "Sof 1", "Mt 6", "Mt 13", "Mt 22", "Mt 25", "Mt 27", "Mt 28", "Mc 16", "Lc 10", "Lc 18", "Lc 24", "Gv 16", "Gv 19", "Gv 20", "At 1", "At 17", "Rm 1", "Rm 5", "Rm 8", "Rm 11", "Rm 16", "1Cor 2", "1Cor 15", "Gal 1", "Gal 4", "1Tm 6"]
 toc: true
 tufte:
   style: "latex"
@@ -23,7 +26,7 @@ tufte:
 <!--more-->
 
 {{< abstract >}}
-Scritto da sant’Anselmo d’Aosta tra il 1077 e il 1078 nell’abbazia di Bec con il titolo originario di *Fides quaerens intellectum* («La fede che cerca l’intelligenza»), il *Proslogion* nasce dal desiderio di raccogliere in un solo argomento la meditazione svolta nel *Monologion*, in forma di colloquio orante con Dio. Il testo integrale nella traduzione con note di Sofia Vanni Rovighi (*Anselmo d’Aosta – Opere filosofiche*, Editori Laterza, Bari 1969){{< sidenote >}}Ripreso da Ora et Labora: <https://ora-et-labora.net/anselmoproslogionit.html>.{{< /sidenote >}} è preceduto dall’introduzione di Paul Gilbert, S.J. (*Silenzio di Dio e gioia dell’uomo*, Pontificia Università Gregoriana, Roma 1990) e da quella di Stefano Oliva (Pontificia Università della Santa Croce, DISF.org).
+Scritto da sant’Anselmo d’Aosta tra il 1077 e il 1078 nell’abbazia di Bec con il titolo originario di *Fides quaerens intellectum* («La fede che cerca l’intelligenza»), il *Proslogion* raccoglie in un solo argomento e in forma di colloquio orante la meditazione svolta nel *Monologion*. Questa pagina riunisce, ripresi da Ora et Labora, le introduzioni di Paul Gilbert, S.J. (*Silenzio di Dio e gioia dell’uomo*) e di Stefano Oliva (DISF.org), il testo integrale del *Proslogion* nella traduzione con note di Sofia Vanni Rovighi (Laterza, 1969){{< sidenote >}}<https://ora-et-labora.net/anselmoproslogionit.html>{{< /sidenote >}}, lo studio di Benedicta Ward, S.L.G. sulla spiritualità delle *Orazioni e Meditazioni* (Jaca Book, 1997) e tre orazioni anselmiane: l’*Orazione a san Benedetto* (XV), l’*Orazione a Dio* (I) e l’*Orazione a Cristo* (II).
 {{< /abstract >}}
 
 {{< clearpage >}}
@@ -269,3 +272,351 @@ Ma quale e quanto sarà il gaudio dove è tale e tanto bene? Cuore umano, cuore 
 Dio mio e Signore mio, mia speranza e gioia del mio cuore, di’ all’anima mia se è questa la gioia della quale dici a noi per bocca del tuo Figlio: «Chiedete e riceverete, affinché la vostra gioia sia piena»{{< sidenote >}}[Gv 16,24](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-16#john-16-24).{{< /sidenote >}}. Ho trovato infatti dove sia una gioia piena, e più che piena. Quando infatti siano pieni di quella gioia il cuore, lo spirito, l’anima, l’uomo intero, la gioia sovrabbonderà ancora oltre misura. Dunque non tutta quella gioia entrerà in chi ne gode, ma tutti coloro che ne godranno entreranno totalmente in quel gaudio. Di’, o Signore, di’ al tuo servo, diglielo dentro al suo cuore, se è questo il gaudio nel quale entreranno i tuoi servi, quelli che «entreranno nel gaudio del loro Signore»{{< sidenote >}}[Mt 25,21](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-25#matt-25-21).{{< /sidenote >}}. Ma «né occhio mai vide, né orecchio udì, né entrò nel cuore dell’uomo»{{< sidenote >}}[1Cor 2,9](/book/bibbia-di-gerusalemme/nuovo-testamento/1-corinzi-2#1cor-2-9).{{< /sidenote >}} quel gaudio pieno di cui godranno i tuoi eletti. Dunque non ho ancora detto né pensato, Signore, quanta gioia avranno i tuoi eletti. Ne avranno tanta quanto sarà il loro amore, e tanto il loro amore quanta la loro conoscenza. Quanto ti conosceranno allora, Signore, e quanto ti ameranno? Certo «né occhio vide né orecchio udì, né entrò nel cuore dell’uomo», in questa vita, quanto ti conosceranno e ameranno nell’altra vita.
 
 Ti prego, Signore: che io ti conosca, ti ami, per godere di te. E se non lo posso pienamente in questa vita, fa’ che almeno io progredisca ogni giorno finché venga quello della pienezza. Qui sulla terra progredisca in me la conoscenza di te, e là si adempia; cresca l’amore per te, e là si adempia, sì che la mia gioia sia grande, qui nella speranza, là nella pienezza reale. O Signore, per mezzo del tuo Figlio tu ci comandi, o piuttosto ci consigli di domandare e prometti che riceveremo, perché la nostra gioia sia piena{{< sidenote >}}[Gv 16,24](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-16#john-16-24).{{< /sidenote >}}. Ti chiedo, Signore, quello che ci consigli per mezzo del nostro mirabile consigliere{{< sidenote >}}Cioè del Verbo incarnato, Gesù.{{< /sidenote >}}{{< sidenote >}}Cfr. [Is 9,5](/book/bibbia-di-gerusalemme/antico-testamento/isaia-9#isa-9-5) (Volg. Is 9,6).{{< /sidenote >}}; riceverò quello che tu ci prometti per bocca della tua verità{{< sidenote >}}Si tratta sempre del Verbo incarnato.{{< /sidenote >}} affinché la mia gioia sia piena. E intanto il mio spirito vi mediti e la mia lingua ne parli. L’ami il mio cuore e ne discorra la mia bocca. Ne abbia fame la mia anima, ne abbia sete la mia carne, la desideri tutto il mio essere, finché io non entri nel gaudio del mio Signore{{< sidenote >}}[Mt 25,21](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-25#matt-25-21).{{< /sidenote >}} che è Dio uno e trino benedetto nei secoli. Amen.{{< sidenote >}}Cfr. [Rm 1,25](/book/bibbia-di-gerusalemme/nuovo-testamento/romani-1#rom-1-25).{{< /sidenote >}}
+
+{{< clearpage >}}
+
+## La spiritualità delle Orazioni e Meditazioni di sant’Anselmo d’Aosta
+
+{{< eh-em >}}Benedicta Ward, S.L.G.{{< /eh-em >}}{{< sidenote >}}Community of the Sisters of the Love of God; estratto da *Anselmo d’Aosta – Orazioni e Meditazioni*, a cura di I. Biffi e C. Marabelli, Jaca Book, Milano 1997; ripreso da Ora et Labora: <https://ora-et-labora.net/anselmospiritualita.html>.{{< /sidenote >}}
+
+È stato di fondamentale importanza per i moderni studi su Anselmo l’aver definito all’inizio del nostro secolo il canone delle sue opere autentiche; un’ulteriore tappa fu segnata dall’aver reso stabili i testi fissandoli in un’edizione.
+
+Nel corso del medioevo, infatti, gli scritti di Anselmo furono subissati da tutta una serie di aggiunte spurie con cui si mischiarono. Questa confusione fu perpetuata poi nel 1675 dall’edizione maurina di Dom Gabriel Gerberon e nel 1883 da quella del Migne che nella *Patrologia Latina* ripropose il testo del Gerberon. Fatto oggetto di considerazione, questo groviglio si sciolse solo nel 1923, quando Dom André Wilmart cominciò un sistematico lavoro di discriminazione tra le opere genuine e le spurie. I suoi studi hanno costituito il basamento per la successiva fase rappresentata dall’edizione critica del testo che Dom Franciscus Salesius Schmitt stabilì e pubblicò nell’*Opera Omnia* apparsa in sei volumi tra il 1938 e il 1961. A complemento di questa impresa nel 1969 si aggiunsero i *Memorials of St. Anselm* a cura dello stesso Dom Schmitt e di Sir Richard Southern: essi presentano un Anselmo di minore rilevanza e di meno certa autenticità — come si dice nell’introduzione —, «un Anselmo parziale, un Anselmo come fu ascoltato dagli altri o come gli altri credettero di ascoltare»{{< sidenote >}}*Memorials*, p. 2.{{< /sidenote >}}. Ugualmente importante per una corretta valutazione dell’opera di Anselmo è stata l’edizione critica curata da Sir Richard Southern nel 1962 della *Vita Sancti Anselmi* di Eadmero{{< sidenote >}}*VA*.{{< /sidenote >}}: documento indispensabile per la luce che proietta su Anselmo, ma anche perché in esso troviamo fedelmente registrate dal biografo Eadmero le circostanze in cui la maggior parte degli scritti di Anselmo vennero composti. Ciò è particolarmente importante per l’Anselmo autore di opere devozionali, come le *Orazioni e Meditazioni*, che proprio perché furono le più imitate finirono per rendere oscura la tradizione di ciò che Anselmo aveva realmente scritto.
+
+Le preghiere autenticamente anselmiane vennero distinte da quelle dei suoi imitatori a lui inferiori da Dom André Wilmart{{< sidenote >}}Cfr. Wilmart 1923.{{< /sidenote >}}. Si tratta di un corpus relativamente esiguo di cui, grazie alla cura con cui Anselmo le scrisse e pubblicò, non è difficile interpretare la tradizione manoscritta.
+
+Ogni preghiera è in sé compiuta, benché correlata ad altre opere di Anselmo, il quale intraprendeva nuove piste senza mai dimenticare ciò che aveva già scritto: scriveva in modo molto controllato, sapendo esattamente quello che voleva dire, che cosa voleva conservare e in quale ordine. Dom Wilmart ha preso in esame le diverse redazioni superstiti di una delle sue orazioni alla Vergine Maria (Or vii), le quali rivelano l’estrema, meticolosa attenzione, che Anselmo dedicava alle parole, alle frasi e all’esatto equilibrio dell’insieme{{< sidenote >}}Cfr. Wilmart 1930.{{< /sidenote >}}. Le sue *Orazioni e Meditazioni* sono personali, intime, e possono perciò servire a illuminare la personalità di Anselmo, ma è anche importante considerarle come un momento chiave della tradizione spirituale cristiana, e in particolare come riflesso dell’insegnamento spirituale propriamente anselmiano.
+
+Anselmo è stato descritto come «persona di grandissima umanità»{{< sidenote >}}D. Knowles, *Saints and Scholars*, Cambridge 1961, p. 32: «a very great human being».{{< /sidenote >}}. È il giudizio che si ricava da Eadmero quando nella *Vita Sancti Anselmi* ci riferisce qual era l’impressione che suscitava nei suoi amici più intimi, dal ricordo del suo modo conversare, da alcune sue lettere scritte ad amici, ma soprattutto dalle sue Orazioni. Ciò che colpiva i suoi contemporanei era sì la sua vasta cultura sempre centrata su Dio, ma anche la semplicità con cui era capace di comunicare il proprio sapere. Eadmero scrive di lui:
+
+> *Costantemente e solo dedito a Dio e all’apprendimento dei divini insegnamenti ottenne di raggiungere vertici di speculazione teologica così elevati da riuscire con l’aiuto dell’illuminazione di Dio ad affrontare e a risolvere questioni particolarmente oscure riguardanti la natura di Dio e la nostra fede che prima di lui non erano mai state risolte, provando come le verità che affermava sulla base del puro ragionamento fossero anche verità cattoliche*{{< sidenote >}}*VA* I, VII, p. 12 (cfr. tr. it. p. 44).{{< /sidenote >}}.
+
+Era uomo molto sapiente, ma ciò che impressionava di più Eadmero era la sua disponibilità e l’attitudine a comunicare questo sapere. Anselmo era una persona alla mano, lo si poteva facilmente avvicinare, stava affabilmente con gli altri; la conversazione con lui era gradita non solo a monaci e chierici, ma anche a donne di rango come Matilde di Canossa o ai nobili normanni d’Inghilterra fino ad arrivare allo stesso Guglielmo il Conquistatore e al temibile conte Ugo di Chester. Grande monaco, esteta, studioso — tutte prerogative ammirate in Anselmo, che però era apprezzato anche come amico, buon compagno, e semplicemente come uomo buono.
+
+Queste capacità di amore, di relazioni umane, di attenzione agli altri sono attestate dal modo con cui cominciò a circolare la raccolta delle *Orazioni e Meditazioni*. Nonostante fossero preghiere personali, intime, che rivelano colui che le scrive e lo rendono vulnerabile ai lettori{{< sidenote >}}Cfr. Southern 1990, pp. 91–137; Ward 1973, pp. 27–82.{{< /sidenote >}}, Anselmo si mostrò disposto a inviarle a chi gliene facesse richiesta, elargendo anche consigli sulla loro utilizzazione. Non si preoccupava di sé, né della sua fama di scrittore o di studioso; voleva solo che i destinatari si servissero di quelle preghiere in modo da poter crescere nell’amore di Dio, come lui stesso aveva fatto. Nel testo della preghiera «per gli amici» leggiamo il fondamento stesso di questo affetto che consiste piuttosto in un’unione di cuori entro la condivisione dell’amore per Cristo che non nella simpatia tra uomini. È suprema dimostrazione d’amicizia condividere l’esperienza spirituale in questo modo, non come lo farebbe un insegnante o un maestro spirituale, ma come un compagno di viaggio sui percorsi della tribolazione e della gloria.
+
+Anselmo frequentava le corti dei re ma frequentava anche la corte dei cieli. Qui aveva come amici i santi, ai quali nelle preghiere si rivolgeva con confidenza da amico. Erano i suoi amici a corte, i grandi che godevano dell’amicizia del Re dei re nella quale anch’egli desiderava essere accolto. In molte preghiere parlava loro con familiarità, anche rimproverando a Pietro il suo tradimento del Signore{{< sidenote >}}*Or* IX (*A san Pietro*), 142 e 189.{{< /sidenote >}}, insistendo per avere i buoni uffici di Giovanni, il più intimo tra gli amici di Cristo{{< sidenote >}}*Or* XI (*A san Giovanni Evangelista*), 3ss.{{< /sidenote >}}, ed immaginando, con sensibilità e profondità di intuito, le emozioni di Maria Maddalena nell’incontro con Cristo dopo la risurrezione{{< sidenote >}}*Or* XVI (*A santa Maria Maddalena*), 132ss.{{< /sidenote >}}.
+
+Anselmo nelle sue preghiere si rivela buon amico e uomo buono, ma non uomo nato buono. In Anselmo c’è un tipo di trasparenza, una sorta di fondamentale autocoscienza che lo manteneva libero da illusioni e pretenziosità. Nella Vita Eadmero dice di avere appreso molto dei primi anni della vita di Anselmo dalla bocca stessa del santo:
+
+> *…anche mentre parlava d’altro, con parole semplici e quasi per scherzo, soleva raccontare episodi della sua infanzia, della sua giovinezza, della vita trascorsa prima di vestire l’abito monastico*{{< sidenote >}}*VA* II, LXXI, p. 149 (cfr. tr. it. p. 163).{{< /sidenote >}}.
+
+Sembra probabile che in questi racconti fosse compreso quello riportato da Eadmero relativo alla scelta della vita monastica da parte di Anselmo. In esso non troviamo in alcun modo la storia edificante che ci aspetteremmo. Il fatto che sia stato narrato, è molto eloquente tanto dell’assenza in Anselmo di immodestia e illusione, quanto dell’onestà di Eadmero che ce l’ha riferita. Fra i particolari sulla sua vita prima di diventare monaco che rivelava agli amici c’era anche un sogno avuto a cinque anni che ricordava nei minimi dettagli. In esso si ritrovano tutti i principali temi delle sue successive orazioni{{< sidenote >}}Cfr. Ward 1989. Il racconto si trova in *VA* I, II, pp. 4–5 (cfr. tr. it. pp. 36–37).{{< /sidenote >}}, compreso quell’acuto senso del peccato che delle orazioni sarebbe stato uno dei nuclei essenziali. Qui Anselmo parlava della propria esperienza. Le sue lunghe e complesse orazioni per la preghiera privata si proponevano all’uso degli altri, ma non vi è dubbio che quello fosse innanzitutto il suo modo di pregare; non erano puri e semplici esercizi letterari, esprimevano soprattutto il reale modo con cui Anselmo comprendeva se stesso. In esse sono tutte le esclamazioni e i gemiti di dolore di un uomo che aveva pregato in quel modo:
+
+> *Vae… Vae hinc et vae illinc… O miserrima et plus quam miserrima commutatio… Heu… Heu… Parce ergo, tu bone Domine… parce peccatrici animae meae*
+>
+> (Ah… Guai di qua e guai di là!… Ah, scambio miserabile, infinitamente miserabile!… Ahimè… Ahimè… Pietà dunque, Signore buono… pietà dell’anima mia peccatrice.){{< sidenote >}}*Me* II, 26, 51, 73, *passim*, 229–231.{{< /sidenote >}}.
+
+Nello spirito se non nell’esecuzione le *Orazioni e Meditazioni* possono essere paragonate al manoscritto delle *preces privatae* del vescovo anglicano del XVII secolo Lancelot Andrewes (che in larga misura subì l’influsso delle orazioni anselmiane) di cui si è detto che sono «felici nella loro gloriosa deformità, gualcite dalle sue mani pie e dilavate dalle sue lacrime di pentimento»{{< sidenote >}}R. Drake, *A Manual of the Private Devotions and Meditations of… Lancelot Andrewes*, London 1648, prefazione, p. 4.{{< /sidenote >}}.
+
+L’insistenza su peccato e pentimento che caratterizza la prima parte di ciascuna delle orazioni e delle meditazioni è all’origine anche dei commenti anselmiani più austeri e tecnici sul medesimo tema. Il senso del peccato, per Anselmo, non si confina in una percezione psicologica del male personalmente compiuto, è invece verità teologica che riguarda il rapporto tra l’uomo e Dio. Nel dialogo *Cur Deus homo* dove delineò la propria dottrina del peccato, che poi traspose in orazione nella *Meditazione sulla redenzione umana*, scrisse:
+
+> *Se fosse necessario, piuttosto che commettere un così piccolo atto contro la volontà di Dio saresti disposto ad accettare che il mondo intero e tutto ciò che non è Dio perisca riducendosi al nulla*?{{< sidenote >}}*CDh* I, 21 (p. 89, 1–3): «*Ne te diutius protraham: quid si necesse esset aut totum mundum et quidquid Deus non est perire et in nihilum redigi, aut te facere tam parvam rem contra voluntatem Dei?*»; cfr. *Me* III, 135–137: «*Si enim peccare est Deum exhonorare, et hoc homo facere non deberet, etiam si necesse esset quidquid est quod Deus non est perire*».{{< /sidenote >}}.
+
+e altrove scrisse: «Quando mai è cosa da poco disonorare Dio?»{{< sidenote >}}*Me* I, 74–75: «*Quod ergo peccatum audebit peccator dicere parvum? Deum enim exhonorare quando est parvum?*».{{< /sidenote >}}. Nelle orazioni questa verità dottrinale assume un’intensità personale e appassionata:
+
+> *La mia vita mi fa paura. Vagliata attentamente, quasi tutta la mia vita mi appare o peccato o sterilità*{{< sidenote >}}*Me* I, 1–4.{{< /sidenote >}}.
+
+> *Egli è la somma giustizia e io ingiusto oltre modo: come sentirà il mio grido*{{< sidenote >}}*Or* XIV (*A san Nicola*), 15–17.{{< /sidenote >}}?
+
+> *È una colpa sconfinata, la colpa contro Dio!, i miei peccati gridano contro di me*{{< sidenote >}}*Or* XI (*A san Giovanni Evangelista*), 40: «*O reatus immoderatus, reatus contra Deum*»; cfr. *ibid.*, 32: «*quam contrarie promittunt mihi mea delicta!*».{{< /sidenote >}}.
+
+Questa umiliazione di sé potrebbe sembrare eccessiva se la si considera come manifestazione dell’autocoscienza della colpa di peccati specifici. In Anselmo però essa era piuttosto l’espressione drammatica della sua teologia della condizione umana, alla quale apparteneva; inoltre, per lui il primo passo da compiere per ottenerne il mutamento consisteva proprio nel riconoscere e nell’esprimere questo stato.
+
+La prima e la seconda meditazione contengono lamentazioni per il peccato forse più intense di quelle contenute nelle orazioni, anche se di sicuro niente può superare la completezza di questa, tratta dall’*Orazione a san Nicola*:
+
+> *son destinato a essere sepolto in un altro abisso*:\
+> *guai e guai ancora*!\
+> *Timore su timore, dolore su dolore*{{< sidenote >}}*Or* XIV (*A san Nicola*), 294–295.{{< /sidenote >}}!
+
+Nella prima meditazione il senso di fallimento e sconfitta di Anselmo era espresso in un linguaggio che prorompeva in orrore manifesto nella descrizione del giudizio, resa con le parole del profeta Sofonia che sarebbero diventate consuete in seguito nella martellante scansione delle frasi del *Dies irae*:
+
+> *Viene il giorno del giudizio. È alle porte il gran giorno del Signore, è alle porte ed è velocissimo. Giorno d’ira quel giorno, giorno di tribolazione e d’angoscia, giorno di sventura e di miseria*{{< sidenote >}}[Sof 1,14–15](/book/bibbia-di-gerusalemme/antico-testamento/sofonia-1#zeph-1-14), cit. in *Me* I (*Per suscitare il timore*), 45–50.{{< /sidenote >}}…
+
+La seconda meditazione intitolata *Lamento sulla verginità perduta* — una delle prime della raccolta — era per intero un lamento per il peccato, che solo alla fine contiene una mezza frase di speranza. Tra le orazioni è la più elaborata sul piano stilistico, e anche quella che per il lettore moderno sembra forse più contagiata di isterismi. Non c’è ragione per non credere che Anselmo intenda in questa preghiera esattamente ciò che dice:
+
+> *anima mia… volentieri ti sei vista sprofondare miseramente dalla vetta della verginità al baratro della fornicazione*{{< sidenote >}}*Me* II (*Lamento sulla verginità perduta*), 56ss.{{< /sidenote >}}.
+
+D’altro lato la «perdita della verginità» non deve evocare immagini come quelle de *La carriera di un libertino* (Igor Stravinskij) attraverso la Normandia fino al chiostro del Bec: data la sensibilità anselmiana per il peccato, la sua concezione di adulterio era probabilmente qualcosa di meno pittoresco.
+
+In Anselmo studioso, monaco, abate e arcivescovo c’era una chiara coscienza del peccato, del giudizio e dell’inferno; eppure il timore raggiungendo il suo apice si rigirava come la cresta di un’onda, mostrando l’altro volto delle orazioni di Anselmo: una fede colma di fiducia:
+
+> *è proprio Lui stesso, Gesù; è Lui quello stesso Giudice tra le cui mani tremo*{{< sidenote >}}*Me* I (*Per suscitare il timore*), 168–169.{{< /sidenote >}}.
+
+A questo punto è ben visibile in Anselmo il passaggio alla confidenza nella misericordia divina; e col senso del peccato si coniuga una capacità di gioia altrettanto intensa. Tanto nella vita quanto nella preghiera Anselmo era capace di gioire come di piangere; sull’altro piatto di questa bilancia nelle orazioni c’è il paradiso e la gioia di essere con Dio che costituisce la ricapitolazione di ogni orazione; alla fine v’è la solidale letizia degli amici che vivono della vita di Dio, che «riposano nella gioia e gioiscono nel riposo», come dice alla fine del *Proslogion*:
+
+> *…in quella perfetta carità di innumerevoli angeli e uomini beati, dove ognuno amerà l’altro non meno di se stesso, ciascuno godrà per ognuno degli altri non diversamente che per se stesso… godranno con tutto il cuore, tutto lo spirito, tutta l’anima, così che il loro cuore, il loro spirito, la loro anima tutta intera non basti alla pienezza del gaudio*{{< sidenote >}}*Pros* XXV (p. 120, 9–11 e 19–20), tr. it. in Vanni 1969, p. 107.{{< /sidenote >}}.
+
+Che cosa si colloca tra l’inferno di sé e il paradiso dell’amore condiviso? Il desiderio, una nostalgia di Dio concentrata sulla passione di Cristo. Il coinvolgimento personale nei particolari dell’angoscia e della sofferenza di Cristo era per Anselmo un modo naturale di pregare. Riteneva che le pene di Cristo fossero il prezzo della redenzione ed esprimeva questa convinzione teologica nelle formulazioni attente del *Cur Deus homo*; nella *Meditazione sulla redenzione umana* (Me III), che è versione orante del più esteso trattato, questa teoria divenne rapporto personale:
+
+> *Tu, o Signore, tu che hai accettato di morire perché io vivessi*{{< sidenote >}}*Me* III (*Sulla redenzione umana*), 224–225.{{< /sidenote >}}.
+
+Questo coinvolgimento personale con la kenosi di Cristo nei particolari della sua sofferenza era intesa a provocare la compunzione, il coinvolgimento del cuore che, nella tradizione classica della preghiera cristiana, porta dal peccato alla salvezza. Il contributo di Anselmo a questa tradizione è duplice: in primo luogo, offre materiali nuovi in alternativa ai Salmi{{< sidenote >}}Cfr. B. Ward, *Bede and the Psalter*, Jarrow Lecture 1991 [ora in *Bede and his World: Jarrow Lectures, 1958–1993*, vol. II, Variorum Ashgate Publishing, Aldershot 1994, pp. 871–902].{{< /sidenote >}}; e in secondo, presenta un coinvolgimento nella dottrina e nell’evento sacro che comincia con l’emozione invece che con lo sforzo della volontà; era un punto di partenza nuovo che avrebbe influenzato profondamente l’intera devozione medievale. Analogo segno nella tradizione devozionale è visibile nell’arte figurativa con il mutamento dall’austero Cristo incoronato nel suo trionfo sulla croce alla figura umana e sofferente dell’uomo dei dolori.
+
+L’orazione a Cristo riflette con estrema chiarezza le emozioni della nuova spiritualità; qui il Cristo non è visto isolatamente: oltre al Cristo in croce Anselmo raffigura «la Vergine purissima, la santissima madre sua»; c’è anche il «fortunato Giuseppe» (d’Arimatea) che depone il Signore dalla croce; ci sono gli angeli della risurrezione con il loro messaggio: «Non temete, voi cercate Gesù crocifisso: è risorto, non è qui!»{{< sidenote >}}*Or* II (*A Cristo*), 85–86; 106; 120–122.{{< /sidenote >}}. La maggior parte delle orazioni sono rivolte a singoli santi — a Giovanni il Battista, a Pietro e Paolo, a Giovanni l’Evangelista, così come a Maria santissima e, meno prevedibilmente, a Nicola di Bari o di Mira — e, per la loro mediazione, a Cristo. Alla base vi è il bisogno di un intercessore, di un amico a corte, che metta una buona parola al Signore, ma ciò è anche in stretta relazione con le più sobrie espressioni della teologia anselmiana. La redenzione, dal punto di vista di Anselmo, era necessaria, ma non era né semplicemente una questione individuale e neppure una cosa facile. Si dovevano infatti connettere misericordia e giustizia, e l’immagine di un gran re circondato dalle persone della sua corte che potevano chiedergli favori era un modo per mostrare quella connessione. La tendenza della religiosità popolare del tardo medioevo ad attribuire la misericordia alla Madre di Dio e a lasciare la giustizia a suo Figlio fu una corruzione del pensiero di Anselmo, anche se essa può sembrare derivata da letture come quella della grande scena di corte che troviamo nella seconda orazione a Maria santissima:
+
+> *Colpevole contro il Dio giusto, fuggi dunque*\
+> *dalla madre buona del Dio misericordioso…*\
+> *Madre buona, riconcilia il tuo servo con tuo figlio*{{< sidenote >}}*Or* VI (*Alla Vergine Maria*), 102–103, 111.{{< /sidenote >}}.
+
+Nelle orazioni, poi, si può vedere Anselmo come egli stesso si vedeva: peccatore, solo, lontano da Dio, colpevole di fronte al proprio Redentore, bisognoso di misericordia e desideroso, con tutto il cuore, di appartenere a Dio nella comunione dei santi. Avrebbe fatto tutto il possibile per raggiungere questo fine, ed era anche disposto a godere di questo fine quando l’avesse raggiunto: non era una sorta di nevrotico ansioso che avrebbe continuato a sentirsi colpevole e indegno anche in paradiso, era capace di accogliere la gioia come un dono.
+
+Inoltre, in queste orazioni eminentemente personali c’è un metodo di preghiera che ebbe un effetto immenso sulla devozione medievale e che per questo è stato chiamato «rivoluzione anselmiana» (AB, p. 42). Vita e preghiera per Anselmo erano una cosa sola, e queste orazioni esercitarono un tale richiamo forse proprio perché emergevano realmente dal bisogno profondo e autentico di pregare in quel modo. Non erano costruzioni artificiali — Anselmo, prima di scriverne, sperimentò in sé il bisogno di Dio, il torpore, il senso di alienazione e di atonia spirituali. La prima premessa in questo suo modo di pregare fu quella che l’uomo è alienato da Dio ed è quindi indifferente a lui. Per ritornare a Dio, l’uomo deve coltivare il desiderio di rispondergli e deve essere preparato prima di provarvi — in primo luogo trovando il tempo e il luogo per stare nella pace e nel silenzio; deve anche scuotere l’apatia, e Anselmo usò ogni mezzo (parole e immagini) per ottenere questo risultato. Dalla sua stessa esperienza di compunzione e dal turbamento del suo cuore per il dolore del peccato, si generò il desiderio di Dio e la nostalgia per la patria celeste; le parole e le immagini esprimevano e approfondivano ulteriormente il suo desiderio, che, come ci riferisce Eadmero, accompagnò tutta la sua vita: «Costantemente e solo dedito a Dio e all’apprendimento dei divini insegnamenti»{{< sidenote >}}*VA* I, VII, p. 12 (cfr. tr. it. p. 44).{{< /sidenote >}}.
+
+Vita e preghiera di Anselmo erano una cosa sola e in molti modi ci si può avvicinare alla teologia di Anselmo anche attraverso le sue orazioni. Questo è vero, ad esempio, per la sua teologia della vita monastica, sulla quale non scrisse alcun trattato, ma che può essere ricavata da lettere e sermoni, e che prende vita nelle orazioni. L’intensa fedeltà al valore della tradizione, la passione per obbedienza e stabilità, la sua preoccupazione nell’osservare e mantenere ogni particolare della vita monastica, specialmente il significato che attribuiva all’abito, sono confermati dalla sua preghiera a san Benedetto:
+
+> *Io faccio pubblica professione di vita monastica, l’ho promessa col nome e con l’abito*.\
+> *Ma la mia stessa coscienza mi attesta*\
+> *che mentisco a Dio, agli angeli e agli uomini*{{< sidenote >}}*Or* XV (*A san Benedetto*), 21–24.{{< /sidenote >}}.
+
+Anselmo non aveva recriminazioni per lo stile di vita monastico; non si trattava di un’istituzione umana, ma di un modo di piacere «a Dio, agli angeli e agli uomini»; egli stesso aveva promesso di seguirlo e di farsi convertire da esso; quindi ciò che lamentava non era il fatto di essere monaco, ma di non essere un monaco migliore: «come posso osare chiamarmi soldato di Cristo e discepolo di san Benedetto?», scrisse; e la sua orazione a san Benedetto consisteva nel chiedere aiuto per fare un uso migliore della Regola e della tradizione, che, a loro volta, lo avrebbero purificato dal peccato; per essere monaco doveva infatti diventare monaco. Nella sua orazione «per un abate o per un vescovo», c’era la concezione anselmiana delle responsabilità dell’autorità e la sofferta esperienza della sua stessa posizione di abate e di vescovo{{< sidenote >}}*Or* XVII (*Di un vescovo o di un abate*), *infra*, pp. 396–405. Ho analizzato questa preghiera in relazione ad Anselmo come arcivescovo di Canterbury in «Canterbury Chronicle» (1994) 16–23.{{< /sidenote >}}. Anche le orazioni a Maria santissima, specialmente la terza, non solo mettono in luce la dottrina anselmiana sulla Madre di Dio, che non è elaborata specificamente da nessun’altra parte, ma contribuiscono a chiarire l’intera sua teoria dell’incarnazione, accendendo e rendendo concrete le stringate espressioni della *Epistola de Incarnatione Verbi*. Nell’*Orazione a san Paolo* Anselmo si mostra come uno dei primi teologi che inaugurano il concetto di «Gesù nostra madre», usando la metafora materna per illustrare l’opera di Cristo. L’esempio più eloquente di questo rimando tra preghiera e dottrina è naturalmente dato dalla terza meditazione, *Sull’umana redenzione*, che è una ricapitolazione in forma di preghiera del *Cur Deus homo*. Qui, gli argomenti sulla soddisfazione diventavano una dimostrazione dell’atto redentivo di Dio in Cristo, un incontro personale con ciò che era stato definito:
+
+> *Considera nuovamente dove stia e quale sia la potenza che ti ha salvato*.\
+> *Esercitati a meditarla*,\
+> *gustane la contemplazione…*\
+> *Assapora la bontà del tuo Redentore*,\
+> *accenditi d’amore per chi ti ha salvato*{{< sidenote >}}*Me* III (*Sull’umana redenzione*), 7–14.{{< /sidenote >}}.
+
+L’intimo sentire di quanto comprendeva con l’intelletto sulla soddisfazione (qui usa la parola «assapora», altrove «mastica», «succhia», «morsica», «ingoia») conduceva direttamente Anselmo ad atti oranti di adorazione, di pentimento, di ringraziamento e di impetrazione, seguiti da atti oranti di affidamento a Cristo — «attirami a te nella pienezza dell’amore, sono interamente tuo per creazione, fammi tutto tuo anche nell’amore».
+
+Presentando le proprie orazioni agli altri, Anselmo diede indicazioni sulla loro utilizzazione, facendone una fonte per la meditazione. Per aiutare chi desidera pregare a passare dall’apatia a un’orazione vigile e gratificante, Anselmo ricorse ad ogni possibilità della lingua latina. Si è spesso osservato che, essendo grammatico, aveva — quasi passaggio obbligato di ogni monaco medievale — una particolare cura per il linguaggio e le parole, annettendovi un valore non meramente utilitario nello scambio delle idee. Specialmente nelle *Orazioni e Meditazioni*, Anselmo fece un uso ben calibrato delle risorse linguistiche per esprimere e rappresentare l’esperienza che intendeva comunicare. Nelle orazioni abbondano rime, assonanze, antitesi, parallelismi nei costrutti grammaticali: talvolta hanno un’eccessiva elaborazione, talvolta assumono una formulazione un po’ infantile, ma molto spesso sono essenziali per una corretta comprensione del significato. Le orazioni erano sottili, complesse e bisognose di attenzione costante e pensosa; in esse tanto le parole quanto le immagini erano usate per richiamare un atteggiamento che poteva essere di umiliazione, di pentimento, di piacere, di contrizione, di adorazione, ecc. Da questo punto di vista rappresentano una sfida particolarmente difficile per il traduttore.
+
+Lo studio del piccolo corpus delle opere autenticamente scritte da Anselmo a fini devozionali, che ora è diventato possibile, può fornire una nuova rappresentazione del ruolo che Anselmo ha assunto nella spiritualità e nella teologia cristiane. Esse presentano l’unità di pensiero e sentimento, di dottrina e devozione, laboriosamente raggiunta da Anselmo. Molte valutazioni, più o meno critiche, sulla sua opera di scrittore spirituale, furono di fatto emesse non sulle sue opere autentiche, ma su quelle dei suoi imitatori. Le *Orazioni e Meditazioni* di Anselmo segnano un punto di svolta nella storia della devozione e sono anche un valido modo di pregare per chiunque le voglia usare.
+
+### Abbreviazioni utilizzate nelle note
+
+- ***AFE*** — AA.VV., *Anselmo d’Aosta figura europea*, Atti del Convegno di studi, Aosta 1–2 marzo 1988, a cura di I. Biffi e C. Marabelli, (Biblioteca di Cultura Medievale) Jaca Book, Milano 1989.
+- ***AO*** — *S. Anselmi Cantuariensis Archiepiscopi Opera Omnia*, ad fidem codicum recensuit Franciscus Salesius Schmitt, apud Th. Nelson, Edinburgi 1946–1961, voll. 6 [ripr. anastat. presso Friedrich Frommann Verlag (Günther Holzboog), Stuttgart-Bad Cannstatt 1968¹, 1984²: raccoglie in due tomi i precedenti 6 volumi (*tomus primus*: voll. 1–2; *tomus secundus*: voll. 3–6) lasciando inalterata la loro numerazione delle pagine e premettendo al vol. 1 nel tomo 1 dei *Prolegomena seu ratio editionis*, pp. 1\*–244\*].
+- ***CDh*** — *Cur Deus homo*, in *AO* vol. II, pp. 39–133.
+- ***Eadmero VA* o *VA*** — Eadmeri, *Vita Sancti Anselmi*, ed. R. W. Southern, in *The Life of St. Anselm, Archbishop of Canterbury by Eadmer*, with introduction, notes and translation by R. W. Southern, (Nelson’s Medieval Texts) Th. Nelson and Sons, Edinburgh 1962, rist. da The Oxford University Press, Oxford 1972 [tr. it. *Eadmero di Canterbury. Vita di Sant’Anselmo*, a cura di S. Gavinelli, (Biblioteca di Cultura Medievale) Jaca Book, Milano 1987].
+- ***Me*** — *Meditatio…* [in *OrMe*].
+- ***Memorials*** — *Memorials of St. Anselm*, edited by R. W. Southern and F. S. Schmitt, (Auctores Britannici Medii Aevi) The Oxford University Press for the British Academy, London 1969.
+- ***Or*** — *Oratio…* [in *OrMe*].
+- ***OrMe*** — *Orationes sive Meditationes*, in *Opere*, 1997 (ed. critica in *AO* vol. III, pp. 1–91).
+- ***Pros*** — *Proslogion*, in *AO* vol. I, pp. 93–124 (*Sumptum ex eodem libello*, pp. 123–124).
+- **Southern 1990** — R. W. Southern, *St. Anselm: a Portrait in a Landscape*, Cambridge University Press, Cambridge 1990.
+- **VA** — Si veda: *Eadmero VA*.
+- **Vanni 1969** — Anselmo d’Aosta, *Opere filosofiche*, traduzione, introduzione e note a cura di S. Vanni Rovighi, (Filosofi antichi e medievali) Editori Laterza, Bari 1969.
+- **Ward 1973** — B. Ward, in *The Prayers and Meditations of St Anselm (with the Proslogion)*, translated and with an introduction by B. Ward (pp. 17–86), with a foreword by R. W. Southern (pp. 9–15), Penguin Books, Harmondsworth 1973, 1979², 1984³, 1986⁴.
+- **Ward 1989** — B. Ward, *Le «Orazioni e Meditazioni» di sant’Anselmo*, in *AFE*, pp. 93–101.
+- **Wilmart 1923** — A. Wilmart, *Le recueil des prières de saint Anselme*, in *Méditations et Prières de saint Anselme*, traduites par D. A. Castel, (Collection «Pax» 11) Lethielleux-Desclée de Brouwer, Paris-Maredsous 1923, pp. I–LXII.
+- **Wilmart 1930** — A. Wilmart, *Les propres corrections de S. Anselme dans sa grande prière à la Vierge Marie*, in «Recherches de théologie ancienne et médiévale» 2 (1930) 189–204.
+
+{{< clearpage >}}
+
+## Orazione a san Benedetto (Orazione XV)
+
+{{< sidenote >}}Introduzione estratta e tradotta da *The Prayers and Meditations of St Anselm*, a cura di Benedicta Ward, S.L.G., Penguin Books 1973; testo estratto da *Anselmo d’Aosta – Orazioni e Meditazioni*, a cura di I. Biffi e C. Marabelli, Jaca Book 1997; ripreso da Ora et Labora: <https://ora-et-labora.net/anselmoorazioneit.html>.{{< /sidenote >}}
+
+{{< verse >}}
+San Benedetto beato,
+la grazia del cielo ti ha ricolmato di virtù
+e la benedizione fu tanto rigogliosa
+da sollevarti alla gloria desiderata,
+**5** alla beata pace,
+alla casa celeste non da solo;
+ma con innumerevoli altri.
+Alla tua stessa beatitudine
+li ha attirati la tua ammirevole vita,
+**10** li ha esortati il tuo dolce monito,{{< marginnote >}}*RB* (Regola di san Benedetto), Prol. 2.{{< /marginnote >}}
+istruiti la tua dottrina soave,{{< marginnote >}}*RB*, Prol. 2 e altri.{{< /marginnote >}}
+richiamati i tuoi miracoli.{{< marginnote >}}Gregorio Magno, *Dialoghi* II.{{< /marginnote >}}
+Benedetto di Dio
+e benedetto da Lui con tale abbondanza:
+**15** proprio da te corre a rifugiarsi la mia anima piena di sventure.
+Si prostra a te umiliandosi quanto può;
+ti prega con tutto il suo affetto.
+Con tutto il suo desiderio supplica il tuo aiuto.
+È troppo smisurata, troppo pesante per lei
+**20** la difficoltà in cui si trova.
+Io faccio pubblica professione di vita monastica,
+l’ho promessa col nome e con l’abito.{{< marginnote >}}*RB*, cap. 58, 39–40.{{< /marginnote >}}
+Ma la mia stessa coscienza mi attesta
+che mentisco a Dio, agli angeli e agli uomini{{< marginnote >}}*RB*, cap. 1, 18–19.{{< /marginnote >}}
+**25** e vado ben lontano da una vita come quella.
+Ascolta, dolce Padre, ascolta la mia supplica.{{< marginnote >}}*RB*, Prol. 3.{{< /marginnote >}}
+Ti prego, non avere in orrore uno così rovinato e così bugiardo:
+guarda invece alla sua confessione
+e, più di quanto meriti, abbi pietà del suo dolore.
+**30** Sì, splendido condottiero,
+grande negli eserciti di Cristo,
+io mi sono posto sotto la tua guida,
+anche se sono un soldato pauroso.{{< marginnote >}}*RB*, Prol. 3; cap. 1, 3; e altri.{{< /marginnote >}}
+Mi sono assoggettato al tuo insegnamento,{{< marginnote >}}*RB*, Prol. 1; cap. 2, 67; e altri.{{< /marginnote >}}
+**35** eppure sono un allievo indolente.
+Ho deciso di vivere sotto la tua regola,{{< marginnote >}}*RB*, cap. 58, 18 ss.{{< /marginnote >}}
+ma, come monaco, sono carnale.
+Il mio cuore perverso infatti,
+se deve condannare i peccati compiuti,
+**40** è come dura ed arida pietra.{{< marginnote >}}Cfr. [Ez 11,19](/book/bibbia-di-gerusalemme/antico-testamento/ezechiele-11#ezek-11-19); [36,26](/book/bibbia-di-gerusalemme/antico-testamento/ezechiele-36#ezek-36-26).{{< /marginnote >}}
+Ma se deve resistere, quando essi lo attirano,
+eccolo molle come il fango.
+La mia mente corrotta
+è veloce, infaticabile,
+**45** se deve trattare futilità perniciose.
+Se deve invece anche solo pensare al suo bene,
+si infastidisce, resta immobile.
+La mia anima accecata e distorta
+è facile e pronta a precipitarsi
+**50** e ad avvoltolarsi nei vizi.
+Diventa difficile e pigra
+anche al solo ricordarsi delle virtù.
+Padre carissimo, è troppo lungo
+nominare le cose ad una ad una.
+**55** Troppo lungo
+enumerare la gola, la sonnolenza,{{< marginnote >}}Cfr. Cassiano, *Istituzioni*, V.{{< /marginnote >}}
+la leggerezza, l’impazienza,
+la vanagloria, la maldicenza, la disobbedienza{{< marginnote >}}Cfr. Cassiano, *Istituzioni*, XI.{{< /marginnote >}}
+e gli altri vizi,
+**60** dai quali la mia anima disgraziata è resa ogni giorno
+oggetto di scherno.
+Ora l’attirano a sé e ora la respingono,
+beffandosi di questo pover’uomo
+strapazzato e quasi a brandelli.
+**65** Ora lo insultano in folla, calpestandolo,
+e lo calpestano insultandolo.
+Ecco, beato Benedetto,
+quale coraggiosa battaglia combatte
+questo soldato di Cristo sotto la tua guida!{{< marginnote >}}*RB*, Prol. 8 e altri.{{< /marginnote >}}
+**70** Ecco quali progressi è riuscito a fare
+questo tuo discepolo alla tua scuola!{{< marginnote >}}*RB*, Prol. 117.{{< /marginnote >}}
+Ecco un vero monaco,
+che ha mortificato i vizi e i desideri carnali{{< marginnote >}}*RB*, cap. 1, 12; 5, 25; e altri.{{< /marginnote >}}
+e vive appassionato delle sole virtù!
+**75** Ecco piuttosto un falso monaco:
+in lui le virtù sono spente,
+domina una folla di vizi,
+opprime una massa di peccati.
+Che vergogna! Monaco spudorato,
+**80** con quale sfrontatezza ti fai chiamare soldato di Cristo,{{< marginnote >}}*RB*, Prol. 8; e altri.{{< /marginnote >}}
+discepolo di san Benedetto?
+Con quale coraggio, falso religioso,
+accetti di farti vedere con la tonsura{{< marginnote >}}*RB*, cap. 1, 18–19.{{< /marginnote >}}
+e la veste della professione religiosa,{{< marginnote >}}*RB*, cap. 58, 63 ss.{{< /marginnote >}}
+**85** senza tuttavia averne la vita?
+Ahimè,
+«che pericoli mi trovo attorno»!{{< marginnote >}}Cfr. [Dn 13,22](/book/bibbia-di-gerusalemme/antico-testamento/daniele-13#dan-13-22).{{< /marginnote >}}
+Perché, se rinnego il mio Re e il mio buon maestro{{< marginnote >}}*RB*, Prol. 8; cap. 61, 24.{{< /marginnote >}}
+e la professione che ho fatto,
+**90** è per me la morte.{{< marginnote >}}Cfr. [Dn 13,22](/book/bibbia-di-gerusalemme/antico-testamento/daniele-13#dan-13-22).{{< /marginnote >}}
+Ma se mi dichiaro loro soldato,
+discepolo e monaco,
+dal momento che la mia vita mi accusa di mentire,
+vado incontro al giudizio.
+**95** Spirito mio, affliggiti pure dentro di me,{{< marginnote >}}Cfr. [Sal 143,4](/book/bibbia-di-gerusalemme/antico-testamento/salmi-143#ps-143-4) (Volg. Sal 142,4).{{< /marginnote >}}
+conturbati, mio cuore,{{< marginnote >}}Cfr. [Sal 143,4](/book/bibbia-di-gerusalemme/antico-testamento/salmi-143#ps-143-4) (Volg. Sal 142,4).{{< /marginnote >}}
+sfogati e grida, anima mia.{{< marginnote >}}Cfr. [Gal 4,27](/book/bibbia-di-gerusalemme/nuovo-testamento/galati-4#gal-4-27).{{< /marginnote >}}
+Gesù, Signore buono,
+«guarda la mia tristezza e il mio affanno
+**100** e perdona tutti i miei peccati».{{< marginnote >}}Cfr. [Sal 25,18](/book/bibbia-di-gerusalemme/antico-testamento/salmi-25#ps-25-18) (Volg. Sal 24,18).{{< /marginnote >}}
+«Sii il mio aiuto», Signore,
+«non abbandonarmi e non scacciarmi»,{{< marginnote >}}[Sal 27,9](/book/bibbia-di-gerusalemme/antico-testamento/salmi-27#ps-27-9) (Volg. Sal 26,9).{{< /marginnote >}}
+ma «insegnami a compiere il tuo volere»,{{< marginnote >}}Cfr. [Sal 143,10](/book/bibbia-di-gerusalemme/antico-testamento/salmi-143#ps-143-10) (Volg. Sal 142,10).{{< /marginnote >}}
+così che la mia vita confermi
+**105** quello che il cuore e le labbra volentieri professano.
+«Ascolta la voce della mia preghiera,
+o mio Re e mio Dio»,{{< marginnote >}}[Sal 5,3](/book/bibbia-di-gerusalemme/antico-testamento/salmi-5#ps-5-3).{{< /marginnote >}}
+per i meriti e l’intercessione del buon Benedetto,
+colui che ti è caro,
+**110** colui che è mia guida e mio maestro.
+Tu, mia buona guida, maestro soave,
+dolce padre, Benedetto benedetto,{{< marginnote >}}*RB*, Prol. 3.{{< /marginnote >}}
+supplico e invoco per quella misericordia
+che tu hai avuto verso altri
+**115** e per quella che verso te ha avuto Dio:
+fatti partecipe della mia sofferenza nella miseria,
+come io godo con te della tua letizia.
+Vieni in soccorso di chi ti invoca come patrono,
+libera dal peso chi è coperto di peccati,
+**120** sciogli chi è legato nelle corde dei delitti,
+fa’ camminare chi è irretito nelle trasgressioni.
+Rialza un uomo a terra,
+sorreggilo nell’incertezza,
+istruiscilo nelle armi dello spirito{{< marginnote >}}*RB*, Prol. 9.{{< /marginnote >}}
+**125** perché non ha le armi delle virtù;
+ammaestralo e proteggilo nel combattere
+«e quelli che lo combattono sconfiggili».{{< marginnote >}}Cfr. [Sal 35,1](/book/bibbia-di-gerusalemme/antico-testamento/salmi-35#ps-35-1) (Volg. Sal 34,1).{{< /marginnote >}}
+Donami la vittoria e conducimi al premio.
+Su, avvocato dei monaci:
+**130** in nome della carità che ti ha sollecitato ad insegnarci
+il modo giusto di vivere,
+sii ora sollecito con noi
+perché abbiamo sufficiente volontà
+e compiamo nei fatti quello che è nostro dovere.
+**135** Fa’ che possiamo essere fieri, tu del nostro discepolato
+e noi del tuo magistero, davanti al Dio
+che vive e regna per tutti i secoli dei secoli. Amen.
+{{< /verse >}}
+
+{{< clearpage >}}
+
+## Orazione a Dio (Orazione I)
+
+{{< sidenote >}}Introduzione estratta e tradotta da *The Prayers and Meditations of St Anselm*, a cura di Benedicta Ward, S.L.G., Penguin Books 1973; testo estratto da *Anselmo d’Aosta – Orazioni e Meditazioni*, a cura di I. Biffi e C. Marabelli, Jaca Book 1997; ripreso da Ora et Labora: <https://ora-et-labora.net/anselmoorazionedioit.html>.{{< /sidenote >}}
+
+{{< verse >}}
+Dio onnipotente, misericordioso Padre e buon Signore,
+abbi pietà di me peccatore.{{< marginnote >}}Cfr. [Lc 18,13](/book/bibbia-di-gerusalemme/nuovo-testamento/luca-18#luke-18-13).{{< /marginnote >}}
+Perdonami i miei peccati.
+Concedimi di stare in guardia, di vincere ogni insidia,
+**5** ogni tentazione e piacere nocivo;
+di evitare pienamente, nel pensiero e nei fatti,
+ciò che tu proibisci,
+e fedelmente compiere ciò che tu comandi.
+Fammi credere, sperare, amare, vivere
+**10** ciò che tu sai e vuoi.
+Dammi compunzione di bontà e umiltà,
+giusta astinenza e mortificazione del corpo,{{< marginnote >}}Cfr. [Rm 8,13](/book/bibbia-di-gerusalemme/nuovo-testamento/romani-8#rom-8-13).{{< /marginnote >}}
+perché ti possa amare, pregare,
+lodare e meditare.
+**15** Dammi una mente pura, sobria, innamorata,
+veritiera ed operosa,
+per ogni azione e ogni pensiero che ti sia gradito.
+Concedimi di conoscere le tue leggi,
+di amarle, gustarle,
+**20** averne familiarità e metterle in pratica;
+di umilmente avanzare sempre, Signore, verso il meglio
+e non desistere mai.
+Non mi affidare, Signore,
+né alla mia né all’umana ignoranza o debolezza,
+**25** né ai miei meriti né a quelli altrui,
+ma solo alla tua dolce disposizione.
+Sì, disponi tu stesso di me, con clemenza,
+e di ogni mio atto e pensiero
+secondo il tuo volere,
+**30** perché da parte mia avvenga in me e di me
+sempre e soltanto la tua volontà.{{< marginnote >}}Cfr. [Mt 6,10](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-6#matt-6-10).{{< /marginnote >}}
+Liberami da ogni male{{< marginnote >}}Cfr. [Mt 6,13](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-6#matt-6-13).{{< /marginnote >}}
+e guidami alla vita eterna,
+per (Cristo nostro) Signore.
+{{< /verse >}}
+
+{{< clearpage >}}
+
+## Orazione a Cristo
+
+*Quando l’animo vuole ardere del suo amore*{{< sidenote >}}Estratto da *Il Cristo*, vol. III, a cura di Claudio Leonardi, Fondazione Lorenzo Valla – Arnoldo Mondadori Editore, 2001; ripreso da Ora et Labora: <https://ora-et-labora.net/anselmopreghieracristoit.html>.{{< /sidenote >}}
+
+### Breve introduzione
+
+La seconda delle preghiere, in una serie di 19, che la critica moderna ha assegnato come autentiche ad Anselmo, viene datata a circa l’anno 1085, e dunque al periodo in cui egli resse come abate il monastero di Le Bec (1078–1093). L’insieme delle 19 preghiere e delle 3 *meditationes*, raccolto da Anselmo stesso (e che in alcuni codici porta un prologo, in altri una lettera di dedica a Matilde di Canossa), lascia intendere uno scopo spirituale piuttosto che dottrinale, «*Orationes sive meditationes… ad excitandam legentis mentem ad dei amorem vel timorem, seu ad suimet discussionem editae sunt*» (*Prologus*, in *S. Anselmi Cantuariensis archiepiscopi Opera omnia*, ed. F.S. Schmitt, II, Stuttgart-Bad Cannstatt 1968, p. 3). Le ricerche filologiche fondamentali sulle *Orationes* e sulle *Meditationes* sono in epoca moderna quelle di A. Wilmart, *La tradition de prières de saint Anselme*, «Revue bénédictine» 36 (1924), pp. 32–71, e vari saggi raccolti poi in *Auteurs spirituels et textes dévots du Moyen Âge latin*, Paris 1932; e quelle di H. Barre, *Prières anciennes de l’Occident à la Mère du Sauveur. Des origines à saint Anselme*, Paris 1963. Cfr. anche F.S. Schmitt, *op. cit.*, pp. 132\*–130\* (e anche p. 41\*). Prendiamo il testo dall’ed. Schmitt, III, pp. 6–9.
+
+O Signore Gesù Cristo, tu che sei la mia redenzione, la mia misericordia, la mia salvezza: te voglio lodare, te ringraziare. Noi siamo impari di fronte ai tuoi favori, del tutto incapaci di una devozione degna di te, e tuttavia la mia anima ha cercato in qualche modo di lodarti e ringraziarti, non come so che dovrei fare ma come posso tentare, benché troppo debole rispetto alla forza del tuo dolcissimo affetto.
+
+O speranza del mio cuore, o forza della mia anima, o sostegno della mia debolezza, possa la tua benevolenza onnipotente realizzare i tentativi della mia totale impotenza. Tu che sei la mia stessa vita, lo scopo delle mie intenzioni, benché non abbia ancora meritato di amarti nella misura in cui ti sono debitore, desidero almeno di amarti tanto quanto dovrei. Tu che sei la mia luce, tu vedi il mio intimo, poiché «o Signore, di fronte a te è ogni mio desiderio»{{< sidenote >}}[Sal 38,10](/book/bibbia-di-gerusalemme/antico-testamento/salmi-38#ps-38-10) (Volg. Sal 37,10).{{< /sidenote >}}: tu concedi all’anima il bene che essa desidera. Se è bene ciò che mi ispiri, Signore, anzi poiché è bene che io ti voglia amare, fa’ ch’io lo voglia, fa’ che quanto tu comandi, tanto io meriti di amarti. Ti lodo e ti ringrazio per il desiderio che mi hai ispirato; e con le lodi ti prego che il tuo dono, che mi hai fatto di tua volontà, non sia in me senza frutto. Compi quello che hai cominciato, donami quello che tu prevenendomi benevolmente mi hai fatto immeritatamente desiderare.
+
+La mia tepidezza, tu che sei tutto misericordia, convertila in ardentissimo amore di te. A questo tende, o tu che sei tutto clemenza, questa mia preghiera, questa mia coscienza e questa mia meditazione sui tuoi benefici: accendere in me il tuo amore. La tua bontà, o Signore, mi ha creato; la tua misericordia ha pulito la creazione dal peccato originale; la tua pazienza ha tollerato che anche dopo la pulizia fatta dal battesimo i peccatori si rivoltassero contro di te con nuove viltà, e li hai nutriti e attesi. Attendi, o Signore buono, che io mi corregga; attende la mia anima di pentirsi quanto basta, di vivere davvero la grazia che mi hai ispirato.
+
+O mio Signore, mio creatore, tu che mi sostieni e nutri, sii tu chi mi aiuta. Io ho sete di te, ho fame di te, ti desidero, ti sospiro, ti concupisco. E come il bambino privato della presenza del padre, che lo amava moltissimo, piange, grida disperato, e abbraccia con tutto il suo affetto il volto amato, così anche io, non quanto devo ma quanto posso, nel ricordo della tua passione, degli schiaffi e delle sferzate che hai ricevuto, ricordando la croce e le tue ferite, ricordando come sei stato ucciso per me, di come ti hanno ridotto e sepolto, e insieme ricordando la tua gloriosa resurrezione e la stupefacente ascensione: tutto questo io credo con fede senza alcun dubbio, piango gli affanni del mio esilio, spero la tua venuta come la sola consolazione, desidero con ardore la gloriosa contemplazione del tuo volto. Misero me, che non ho potuto vedere il Signore degli angeli reso umile fino a vivere la vita degli uomini, per poter innalzare gli uomini a vivere la vita degli angeli! Quando Dio, dopo avere sofferto, di sua volontà moriva, perché il peccatore vivesse, ahimè! io non ho avuto il merito di stupirmi pur essendo presente a un gesto di così ammirevole e inestimabile pietà. Come mai, anima mia, che eri lì presente, non ti ha trafitto come una spada un dolore acutissimo, non potendo sopportare che il costato del tuo salvatore venisse ferito dalla lancia{{< sidenote >}}Cfr. [Gv 19,34](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-19#john-19-34).{{< /sidenote >}}, non sopportando di vedere le mani e i piedi del tuo creatore trafitti dai chiodi, inorridendo che il sangue del tuo redentore fosse sparso? Come mai non ti sei inebriata con amare lacrime, mentre egli veniva dissetato con amaro fiele?{{< sidenote >}}Cfr. [Mt 27,34](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-27#matt-27-34); [Sal 69,22](/book/bibbia-di-gerusalemme/antico-testamento/salmi-69#ps-69-22) (Volg. Sal 68,22).{{< /sidenote >}}. Come mai non hai avuto compassione della vergine castissima, della sua degnissima madre, della tua misericordiosissima signora?
+
+O mia signora misericordiosissima, quali lacrime saranno uscite dai tuoi occhi pudicissimi, mentre osservavi il tuo unico figlio che davanti a te veniva legato, flagellato e ucciso innocente? Quali lacrime avranno bagnato il tuo volto onestissimo, mentre guardavi il tuo figlio-Dio, il tuo Signore, che senza sua colpa veniva messo sulla croce, e la carne della tua carne era crudelmente fatta a pezzi da uomini malvagi? Da quali singhiozzi sarà stato scosso il tuo petto purissimo, mentre lo sentivi dire: «Donna, ecco tuo figlio», e al discepolo: «Ecco tua madre»{{< sidenote >}}[Gv 19,26–27](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-19#john-19-26).{{< /sidenote >}}, mentre accoglievi come figlio il discepolo al posto del maestro, il servo al posto del padrone?
+
+Avessi potuto deporre il mio Signore dalla croce assieme a Giuseppe, felice per questo, cospargerlo di profumi, collocarlo nel sepolcro{{< sidenote >}}Cfr. [Mt 27,57–60](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-27#matt-27-57).{{< /sidenote >}}, o almeno fossi stato presente, per non fare mancare il mio piccolo ossequio a una salma così illustre! Avessi potuto essere spaventato assieme alle pie donne dalla visione accecante degli angeli{{< sidenote >}}Cfr. [Lc 24,23](/book/bibbia-di-gerusalemme/nuovo-testamento/luca-24#luke-24-23).{{< /sidenote >}} e sentire l’annuncio della resurrezione del Signore, l’annuncio della mia consolazione, l’annuncio tanto atteso e desiderato! Avessi potuto udire dalla voce dell’angelo: «Non abbiate paura, voi cercate Gesù crocifisso, è risorto, non è qui»!{{< sidenote >}}[Mt 28,5–6](/book/bibbia-di-gerusalemme/nuovo-testamento/matteo-28#matt-28-5); [Mc 16,6](/book/bibbia-di-gerusalemme/nuovo-testamento/marco-16#mark-16-6); [Lc 24,6](/book/bibbia-di-gerusalemme/nuovo-testamento/luca-24#luke-24-6).{{< /sidenote >}}.
+
+Tu, che sei tutto benevolenza, tutto dolcezza, tutto pace: quando mi compenserai per non avere io visto il tuo corpo incorrotto? per non avere baciato i luoghi dove eri ferito, le trafitture provocate dai chiodi? per non avere cosparso con lacrime di gioia le tue cicatrici, che testimoniavano che il tuo corpo era veramente reale{{< sidenote >}}Cfr. [Gv 20,24–29](/book/bibbia-di-gerusalemme/nuovo-testamento/giovanni-20#john-20-24).{{< /sidenote >}}? O tu degno di essere ammirato e stimato oltre ogni paragone: «Quando mi consolerai»{{< sidenote >}}[Sal 119,82](/book/bibbia-di-gerusalemme/antico-testamento/salmi-119#ps-119-82) (Volg. Sal 118,82).{{< /sidenote >}}, quando lenirai il mio dolore? Infatti il mio dolore non prende in me forza, finché sono lontano dal mio Signore. Misero me, o Signore, misera la mia anima! Te ne sei andato via, tu che sei il consolatore della mia vita, senza dirmi addio. Prendendo la tua strada, hai benedetto i tuoi, ma io non ero presente{{< sidenote >}}Cfr. [Sal 39,13–14](/book/bibbia-di-gerusalemme/antico-testamento/salmi-39#ps-39-13) (Volg. Sal 38,13).{{< /sidenote >}}. «Alzate le mani»{{< sidenote >}}[Lc 24,50](/book/bibbia-di-gerusalemme/nuovo-testamento/luca-24#luke-24-50).{{< /sidenote >}}, sei stato sollevato da una nube in cielo, ma io non ti ho visto. Gli angeli hanno promesso che tu saresti ritornato, ma io non li ho sentiti{{< sidenote >}}Cfr. [At 1,9–11](/book/bibbia-di-gerusalemme/nuovo-testamento/atti-1#acts-1-9).{{< /sidenote >}}.
+
+Che cosa dire? Che fare? Dove andare? Dove lo posso cercare? Dove e quando lo troverò? A chi potrò chiedere? Chi dirà all’amato che «io languisco d’amore»{{< sidenote >}}[Ct 2,5](/book/bibbia-di-gerusalemme/antico-testamento/cantico-2#song-2-5).{{< /sidenote >}}? «È venuta meno la gioia del mio cuore» e il mio riso «si è trasformato in pianto»{{< sidenote >}}[Lam 5,15](/book/bibbia-di-gerusalemme/antico-testamento/lamentazioni-5#lam-5-15).{{< /sidenote >}}; «viene meno la mia carne e il mio cuore, il Dio del mio cuore, la mia parte è Dio in eterno»{{< sidenote >}}[Sal 73,26](/book/bibbia-di-gerusalemme/antico-testamento/salmi-73#ps-73-26) (Volg. Sal 72,26).{{< /sidenote >}}, «l’anima mia ha rifiutato ogni conforto»{{< sidenote >}}[Sal 77,3](/book/bibbia-di-gerusalemme/antico-testamento/salmi-77#ps-77-3) (Volg. Sal 76,3).{{< /sidenote >}} che non sia il tuo, o mia dolcezza. «Che cosa ho io in cielo e cosa ho voluto da te sulla terra?»{{< sidenote >}}[Sal 73,25](/book/bibbia-di-gerusalemme/antico-testamento/salmi-73#ps-73-25) (Volg. Sal 72,25).{{< /sidenote >}}. Te io voglio, te aspetto, te cerco. «A te ha detto il mio cuore: ho cercato il tuo volto, il tuo volto, o Signore, nuovamente cercherò, non allontanare da me il tuo volto»{{< sidenote >}}[Sal 27,8–9](/book/bibbia-di-gerusalemme/antico-testamento/salmi-27#ps-27-8) (Volg. Sal 26,8–9).{{< /sidenote >}}.
+
+Tu che ami con tutta benevolenza gli uomini, «a te si è affidato il misero, tu aiuterai l’orfano»{{< sidenote >}}[Sal 10,14](/book/bibbia-di-gerusalemme/antico-testamento/salmi-10#ps-10-14) (Volg. Sal 9,35); cfr. [Lam 5,3](/book/bibbia-di-gerusalemme/antico-testamento/lamentazioni-5#lam-5-3).{{< /sidenote >}}. O mio fortissimo protettore, abbi pietà dell’orfano abbandonato a sé stesso. Anch’io sono diventato orfano, senza padre, e la mia anima è come vedova. Guarda le mie lacrime di orfano e di vedovo, che sole ti posso offrire fino a che tu non ritorni. Fai presto, signore, fatti vedere, e sarò consolato. «Mostrami il tuo volto, e sarò salvo.»{{< sidenote >}}Cfr. [Sal 80,4.8.20](/book/bibbia-di-gerusalemme/antico-testamento/salmi-80#ps-80-4) (Volg. Sal 79,4.8.20).{{< /sidenote >}} Presentati dinanzi a me, e il mio desiderio sarà compiuto. Rivelami la tua gloria, e la mia gioia sarà perfetta. «Ha avuto sete di te la mia anima, e in diversi modi anche la mia carne»{{< sidenote >}}[Sal 63,2](/book/bibbia-di-gerusalemme/antico-testamento/salmi-63#ps-63-2) (Volg. Sal 62,2).{{< /sidenote >}}. «L’anima mia ha avuto sete di Dio, fonte di vita: quando potrò venire e comparire davanti al volto del mio Dio?»{{< sidenote >}}[Sal 42,3](/book/bibbia-di-gerusalemme/antico-testamento/salmi-42#ps-42-3) (Volg. Sal 41,3).{{< /sidenote >}}. Quando verrai tu che sei il mio consolatore, colui che attendo? O quando mai potrò vedere la mia gioia, che tanto desidero! O se mai «potessi saziarmi della tua gloria», che tanto bramo, «quando essa apparirà!»{{< sidenote >}}[Sal 17,15](/book/bibbia-di-gerusalemme/antico-testamento/salmi-17#ps-17-15) (Volg. Sal 16,15).{{< /sidenote >}}. O se mai potessi inebriarmi «per l’opulenza della tua casa»{{< sidenote >}}[Sal 36,9](/book/bibbia-di-gerusalemme/antico-testamento/salmi-36#ps-36-9) (Volg. Sal 35,9).{{< /sidenote >}}, che ardentemente sospiro! Se mai tu potessi abbeverarmi «al torrente del tuo piacere»{{< sidenote >}}[Sal 36,9](/book/bibbia-di-gerusalemme/antico-testamento/salmi-36#ps-36-9) (Volg. Sal 35,9).{{< /sidenote >}}, di cui ho gran sete!
+
+O Signore, siano «le lacrime il mio nutrimento giorno e notte»{{< sidenote >}}[Sal 42,4](/book/bibbia-di-gerusalemme/antico-testamento/salmi-42#ps-42-4) (Volg. Sal 41,4).{{< /sidenote >}}, finché mi si dica: «Ecco il tuo Signore», finché io mi senta dire: «Anima, ecco il tuo sposo». Nell’attesa, nutrimi con il mio pianto, abbeverami con le mie lacrime, rifocillami con i miei dolori. Nel frattempo verrà forse il mio Redentore, perché è buono, non tarderà, perché è misericordioso. «A lui la gloria nei secoli» dei secoli. Amen{{< sidenote >}}Cfr. [Gal 1,5](/book/bibbia-di-gerusalemme/nuovo-testamento/galati-1#gal-1-5); [Rm 11,36](/book/bibbia-di-gerusalemme/nuovo-testamento/romani-11#rom-11-36); [16,27](/book/bibbia-di-gerusalemme/nuovo-testamento/romani-16#rom-16-27).{{< /sidenote >}}.
