@@ -24,7 +24,7 @@ cleanText[raw_String] := Module[{s},
   StringDelete[s, DigitCharacter]
 ];
 
-rawText = Import[FileNameJoin[{$dir, "rest_plain_text.txt"}], "Text"];
+rawText = ReadString[FileNameJoin[{$dir, "rest_plain_text.txt"}]];
 plainText = cleanText[rawText];
 encodedPlain = encode[plainText];
 Nlen = Length[encodedPlain];
