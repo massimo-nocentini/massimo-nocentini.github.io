@@ -21,7 +21,7 @@ copyrightPage: |
 
   © 1996 by The Massachusetts Institute of Technology. This work is licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License** ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) by The MIT Press.
 
-  Complete HTML edition ported to `tufte.hugo` by Massimo Nocentini, preserving the full text, Scheme programs, footnotes (as margin sidenotes), exercises, references, and all original figures — with every mathematical expression and symbol typeset natively in Hermann Zapf’s **Euler Math** — with full attribution to the original authors.
+  Complete HTML edition ported to `tufte.hugo` by Massimo Nocentini, preserving the full text, Scheme programs, footnotes (as margin sidenotes), exercises, references, and all original figures — with every mathematical expression and symbol typeset natively in Hermann Zapf’s **Euler Math** — with full attribution to the original authors. For the companion monograph rewriting every symbolic calculation in one-line verified Wolfram Language expressions, see [Structure and Interpretation of Computer Programs (Symbolic Wolfram Companion)](/book/computer-programs/).
 
   Typeset in **ET Book** and **Euler Math** with `tufte.hugo`.
 tufte:
