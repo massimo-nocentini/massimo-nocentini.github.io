@@ -35,7 +35,3 @@ tufte:
   print:
     paper: "a4"
 ---
-
-This is a complete `tufte.hugo` edition of Harold Abelson and Gerald Jay Sussman’s *Structure and Interpretation of Computer Programs* (Second Edition, 1996, with Julie Sussman; Foreword by Alan J. Perlis), published under the Creative Commons Attribution-ShareAlike 4.0 International License ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
-
-Every chapter, section, footnote (rendered as a Tufte margin sidenote), Scheme listing, exercise, bibliographic reference, and diagram from the MIT Press HTML edition is included, with mathematical equations and symbols transcribed from legacy bitmap GIFs into native Euler Math.
