@@ -1,0 +1,181 @@
+{{- /*
+  Includes a remote Markdown document at build time via resources.GetRemote,
+  so Hugo renders it through Goldmark and tufte.hugo as if it were local:
+
+    {{% include-md "https://github.com/owner/repo/blob/master/README.md" %}}
+    {{% include-md url="https://github.com/owner/repo/blob/master/README.md" stripTitle=true %}}
+    {{% include-md url="https://github.com/owner/repo/blob/master/docs/guide.md" shift=1 %}}
+
+  Call with percent delimiters ({{% ... %}}) so Hugo parses the returned
+  Markdown as part of the host page (TOC, Tufte <section> splitting,
+  sidenotes, math, Chroma code highlighting, search index).
+
+  Parameters:
+    url / 0       GitHub blob URL or any raw HTTP(S) Markdown URL (required).
+    shift         Shift ATX headings (#..######) down N levels, capped at 6
+                  (default 0). Fenced code blocks are untouched.
+    stripTitle    Drop the first leading H1 (# ...) heading (default false).
+    fetchImages   Download relative images via resources.GetRemote and bundle
+                  them into the local build under /remote/... (default true).
+    rewriteLinks  Rewrite relative links against the remote document's base
+                  URL (GitHub blob URL for GitHub repos; default true).
+*/ -}}
+{{- $url := "" -}}
+{{- $shift := 0 -}}
+{{- $stripTitle := false -}}
+{{- $fetchImages := true -}}
+{{- $rewriteLinks := true -}}
+{{- if .IsNamedParams -}}
+  {{- $url = .Get "url" | default "" -}}
+  {{- with .Get "shift" }}{{ $shift = int . }}{{ end -}}
+  {{- with .Get "stripTitle" }}{{ $stripTitle = . }}{{ end -}}
+  {{- if or (isset .Params "fetchimages") (isset .Params "fetchImages") }}{{ $fetchImages = .Get "fetchImages" }}{{ end -}}
+  {{- if or (isset .Params "rewritelinks") (isset .Params "rewriteLinks") }}{{ $rewriteLinks = .Get "rewriteLinks" }}{{ end -}}
+{{- else -}}
+  {{- $url = .Get 0 | default "" -}}
+{{- end -}}
+{{- if not $url -}}
+  {{- errorf "include-md shortcode: a URL is required, e.g. {{%% include-md \"https://...\" %%}} (%s)" .Position -}}
+{{- end -}}
+
+{{- /* Resolve GitHub blob/raw URLs into raw fetch URL + base roots for
+       relative images (raw) and relative links (blob). */ -}}
+{{- $rawURL := $url -}}
+{{- $rawRoot := "" -}}
+{{- $blobRoot := "" -}}
+{{- $dir := "." -}}
+{{- with findRESubmatch `^https://github\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.*)$` $url 1 -}}
+  {{- $m := index . 0 -}}
+  {{- $owner := index $m 1 -}}
+  {{- $repo := index $m 2 -}}
+  {{- $ref := index $m 3 -}}
+  {{- $filePath := index $m 4 -}}
+  {{- $rawURL = printf "https://raw.githubusercontent.com/%s/%s/%s/%s" $owner $repo $ref $filePath -}}
+  {{- $rawRoot = printf "https://raw.githubusercontent.com/%s/%s/%s" $owner $repo $ref -}}
+  {{- $blobRoot = printf "https://github.com/%s/%s/blob/%s" $owner $repo $ref -}}
+  {{- $dir = path.Dir $filePath -}}
+{{- else with findRESubmatch `^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.*)$` $url 1 -}}
+  {{- $m := index . 0 -}}
+  {{- $owner := index $m 1 -}}
+  {{- $repo := index $m 2 -}}
+  {{- $ref := index $m 3 -}}
+  {{- $filePath := index $m 4 -}}
+  {{- $rawRoot = printf "https://raw.githubusercontent.com/%s/%s/%s" $owner $repo $ref -}}
+  {{- $blobRoot = printf "https://github.com/%s/%s/blob/%s" $owner $repo $ref -}}
+  {{- $dir = path.Dir $filePath -}}
+{{- else -}}
+  {{- $base := replaceRE `/[^/]*$` "" $url -}}
+  {{- $rawRoot = $base -}}
+  {{- $blobRoot = $base -}}
+{{- end -}}
+
+{{- $content := "" -}}
+{{- with try (resources.GetRemote $rawURL) -}}
+  {{- with .Err -}}
+    {{- errorf "include-md shortcode: failed to fetch %q: %s (%s)" $rawURL . $.Position -}}
+  {{- else with .Value -}}
+    {{- $content = .Content -}}
+  {{- else -}}
+    {{- errorf "include-md shortcode: %q returned empty resource (%s)" $rawURL $.Position -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Normalise line endings, strip UTF-8 BOM and any YAML/TOML front matter. */ -}}
+{{- $content = strings.TrimPrefix "\uFEFF" $content -}}
+{{- $content = replace $content "\r\n" "\n" -}}
+{{- $content = replace $content "\r" "\n" -}}
+{{- $content = replaceRE `(?s)\A---\n.*?\n---\n+` "" $content -}}
+{{- $content = replaceRE `(?s)\A\+\+\+\n.*?\n\+\+\+\n+` "" $content -}}
+
+{{- $lines := split $content "\n" -}}
+{{- $out := slice -}}
+{{- $inFence := false -}}
+{{- $fenceChar := "" -}}
+{{- $fenceLen := 0 -}}
+{{- $titleStripped := false -}}
+{{- $linkRE := `!?\[[^\[\]]*\]\(([^)\s]+)` -}}
+{{- $absRE := `(?i)^(?:[a-z][a-z0-9+.-]*:|//|/|#)` -}}
+
+{{- range $line := $lines -}}
+  {{- /* Track fenced code blocks so headings/links inside code are untouched. */ -}}
+  {{- if not $inFence -}}
+    {{- with findRESubmatch "^[ ]{0,3}(`{3,}|~{3,})" $line 1 -}}
+      {{- $fence := index (index . 0) 1 -}}
+      {{- $inFence = true -}}
+      {{- $fenceChar = substr $fence 0 1 -}}
+      {{- $fenceLen = len $fence -}}
+      {{- $out = $out | append $line -}}
+      {{- continue -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $closeRE := printf "^[ ]{0,3}%s{%d,}[ \\t]*$" $fenceChar $fenceLen -}}
+    {{- if findRE $closeRE $line 1 -}}
+      {{- $inFence = false -}}
+    {{- end -}}
+    {{- $out = $out | append $line -}}
+    {{- continue -}}
+  {{- end -}}
+
+  {{- /* Optionally drop the first leading H1 heading. */ -}}
+  {{- if and $stripTitle (not $titleStripped) (findRE `^#\s+` $line 1) -}}
+    {{- $titleStripped = true -}}
+    {{- continue -}}
+  {{- end -}}
+
+  {{- /* Shift ATX headings down $shift levels, capped at h6. */ -}}
+  {{- if gt $shift 0 -}}
+    {{- with findRESubmatch `^(#{1,6})(\s+.*)$` $line 1 -}}
+      {{- $m := index . 0 -}}
+      {{- $level := math.Min 6 (add (len (index $m 1)) $shift) | int -}}
+      {{- $line = printf "%s%s" (strings.Repeat $level "#") (index $m 2) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Resolve relative images (optionally fetched into local build) and links. */ -}}
+  {{- if and $rawRoot (strings.Contains $line "](") -}}
+    {{- range findRESubmatch $linkRE $line -1 -}}
+      {{- $full := index . 0 -}}
+      {{- $dest := index . 1 -}}
+      {{- if not (findRE $absRE $dest 1) -}}
+        {{- $relPath := $dest -}}
+        {{- $suffix := "" -}}
+        {{- with findRESubmatch `^([^?#]+)([?#].*)$` $dest 1 -}}
+          {{- $relPath = index (index . 0) 1 -}}
+          {{- $suffix = index (index . 0) 2 -}}
+        {{- end -}}
+        {{- $resolved := $relPath -}}
+        {{- if and $dir (ne $dir ".") -}}
+          {{- $resolved = path.Clean (printf "%s/%s" $dir $relPath) -}}
+        {{- else -}}
+          {{- $resolved = path.Clean $relPath -}}
+        {{- end -}}
+        {{- $resolved = strings.TrimPrefix "./" $resolved -}}
+        {{- $prefix := strings.TrimSuffix (printf "(%s" $dest) $full -}}
+        {{- if strings.HasPrefix $full "!" -}}
+          {{- $imgURL := printf "%s/%s" $rawRoot $resolved -}}
+          {{- $newDest := $imgURL -}}
+          {{- if $fetchImages -}}
+            {{- with try (resources.GetRemote $imgURL) -}}
+              {{- with .Err -}}
+                {{- warnf "include-md shortcode: failed to fetch image %q: %s (%s)" $imgURL . $.Position -}}
+              {{- else with .Value -}}
+                {{- $assetPath := printf "remote/%s/%s" (substr (md5 $imgURL) 0 12) (path.Base $resolved) -}}
+                {{- $copied := resources.Copy $assetPath . -}}
+                {{- $_ := $copied.RelPermalink -}}
+                {{- $newDest = printf "/%s" $assetPath -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $line = replace $line $full (printf "%s(%s" $prefix $newDest) 1 -}}
+        {{- else if $rewriteLinks -}}
+          {{- $newDest := printf "%s/%s%s" $blobRoot $resolved $suffix -}}
+          {{- $line = replace $line $full (printf "%s(%s" $prefix $newDest) 1 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $out = $out | append $line -}}
+{{- end -}}
+
+{{- delimit $out "\n" | strings.TrimSpace | safeHTML -}}
